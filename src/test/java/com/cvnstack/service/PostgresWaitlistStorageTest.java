@@ -13,10 +13,13 @@ import com.cvnstack.error.GlobalExceptionHandler;
 import com.cvnstack.model.Entry;
 import com.cvnstack.model.EntryStatus;
 import com.cvnstack.model.Waitlist;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -27,11 +30,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -62,6 +67,8 @@ class PostgresWaitlistStorageTest {
   private JdbcTemplate jdbc;
   @Autowired
   private Flyway flyway;
+  @Autowired
+  private PlatformTransactionManager transactionManager;
 
   @DynamicPropertySource
   static void datasource(DynamicPropertyRegistry registry) {
@@ -147,7 +154,7 @@ class PostgresWaitlistStorageTest {
     assertEquals(Optional.of(changed), storage.findWaitlistById(waitlist.id()));
     assertTrue(storage.findWaitlistByName(waitlist.name()).isEmpty());
     assertEquals(0, flyway.migrate().migrationsExecuted);
-    assertEquals(2, flyway.info().applied().length);
+    assertEquals(3, flyway.info().applied().length);
   }
 
   @Test
@@ -199,6 +206,138 @@ class PostgresWaitlistStorageTest {
   }
 
   @Test
+  void concurrentCompletionsRecordEachEntryOnceAndKeepHistoryAfterDeletion() throws Exception {
+    Waitlist waitlist = storage.saveWaitlist(waitlist(5));
+    Instant completedAt = INSERTED.plusSeconds(90);
+    PostgresWaitlistStorage fixed = new PostgresWaitlistStorage(
+        jdbc, transactionManager, Clock.fixed(completedAt, ZoneOffset.UTC));
+    Entry first = addCalledEntry(waitlist, completedAt.minusSeconds(40));
+    Entry second = addCalledEntry(waitlist, completedAt.minusSeconds(50));
+    Entry third = addCalledEntry(waitlist, completedAt.minusSeconds(30));
+
+    assertEquals(1, raceCompletions(fixed, first, first));
+    Waitlist firstSample = storage.findWaitlistById(waitlist.id()).orElseThrow();
+    assertEquals(40_000, firstSample.totalServedDurationMillis());
+    assertEquals(1, firstSample.servedSampleCount());
+
+    Entry served = storage.findEntry(waitlist.id(), first.id()).orElseThrow();
+    assertEquals(EntryStatus.SERVED, served.status());
+    assertEquals(first.calledAt(), served.calledAt());
+    assertEquals(completedAt, served.updatedAt());
+    assertEquals(40_000L, served.serviceDurationMillis());
+    assertTrue(fixed.updateEntryIfUnchanged(first.withStatus(EntryStatus.SERVED), first).isEmpty());
+
+    assertEquals(2, raceCompletions(fixed, second, third));
+    assertTrue(storage.deleteEntry(waitlist.id(), served.id()));
+    Waitlist savedAgain = storage.saveWaitlist(waitlist);
+    assertEquals(120_000, savedAgain.totalServedDurationMillis());
+    assertEquals(3, savedAgain.servedSampleCount());
+    assertEquals(5, savedAgain.processingTimePerEntryMinutes());
+    assertEquals(savedAgain, storage.findWaitlistByName(waitlist.name()).orElseThrow());
+    assertEquals(0, storage.saveWaitlist(new Waitlist(
+        UUID.randomUUID().toString(), "Other", 5, 5)).servedSampleCount());
+  }
+
+  @Test
+  void aggregateOverflowRollsBackTheEntryUpdate() {
+    Waitlist waitlist = storage.saveWaitlist(waitlist(2));
+    Instant completedAt = INSERTED.plusSeconds(60);
+    PostgresWaitlistStorage fixed = new PostgresWaitlistStorage(
+        jdbc, transactionManager, Clock.fixed(completedAt, ZoneOffset.UTC));
+    Entry called = addCalledEntry(waitlist, INSERTED);
+    jdbc.update("""
+        UPDATE waitlists SET total_served_duration_millis = ?, served_sample_count = 1
+        WHERE id = ?
+        """, Long.MAX_VALUE, UUID.fromString(waitlist.id()));
+
+    assertThrows(DataAccessException.class,
+        () -> fixed.updateEntryIfUnchanged(called.withStatus(EntryStatus.SERVED), called));
+
+    assertEquals(called, storage.findEntry(waitlist.id(), called.id()).orElseThrow());
+    Waitlist unchanged = storage.findWaitlistById(waitlist.id()).orElseThrow();
+    assertEquals(Long.MAX_VALUE, unchanged.totalServedDurationMillis());
+    assertEquals(1, unchanged.servedSampleCount());
+  }
+
+  @Test
+  void skipsSamplesForCancellationsAndInvalidCallTimes() {
+    Waitlist waitlist = storage.saveWaitlist(waitlist(3));
+    Instant completedAt = INSERTED.plusSeconds(60);
+    PostgresWaitlistStorage fixed = new PostgresWaitlistStorage(
+        jdbc, transactionManager, Clock.fixed(completedAt, ZoneOffset.UTC));
+    Entry cancelled = addCalledEntry(waitlist, INSERTED);
+    Entry missingCall = storage.saveEntry(entry(waitlist.id(), EntryStatus.CALLED));
+    Entry futureCall = addCalledEntry(waitlist, completedAt.plusNanos(1_000));
+
+    assertEquals(null, fixed.updateEntryIfUnchanged(
+        cancelled.withStatus(EntryStatus.CANCELLED), cancelled).orElseThrow()
+        .serviceDurationMillis());
+    for (Entry called : List.of(missingCall, futureCall)) {
+      Entry served = fixed.updateEntryIfUnchanged(called.withStatus(EntryStatus.SERVED), called)
+          .orElseThrow();
+      assertEquals(EntryStatus.SERVED, served.status());
+      assertEquals(called.calledAt(), served.calledAt());
+      assertEquals(null, served.serviceDurationMillis());
+    }
+    Waitlist unchanged = storage.findWaitlistById(waitlist.id()).orElseThrow();
+    assertEquals(0, unchanged.totalServedDurationMillis());
+    assertEquals(0, unchanged.servedSampleCount());
+  }
+
+  @Test
+  void existingServedRowsStartWithoutRecordedSamples() {
+    Flyway.configure().dataSource(flyway.getConfiguration().getDataSource())
+        .schemas("history_upgrade").target("2").load().migrate();
+    UUID waitlistId = UUID.randomUUID();
+    UUID entryId = UUID.randomUUID();
+    jdbc.update("""
+        INSERT INTO history_upgrade.waitlists VALUES (?, 'Old waitlist', 5, 4, 'client')
+        """, waitlistId);
+    jdbc.update("""
+        INSERT INTO history_upgrade.entries
+            (id, waitlist_id, name, priority, status, inserted_at, called_at, client_instance_id)
+        VALUES (?, ?, 'Old entry', 1, 'SERVED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'client')
+        """, entryId, waitlistId);
+    Flyway.configure().dataSource(flyway.getConfiguration().getDataSource())
+        .schemas("history_upgrade").load().migrate();
+
+    assertEquals(Long.valueOf(0), jdbc.queryForObject("""
+        SELECT total_served_duration_millis FROM history_upgrade.waitlists WHERE id = ?
+        """, Long.class, waitlistId));
+    assertEquals(Long.valueOf(0), jdbc.queryForObject("""
+        SELECT served_sample_count FROM history_upgrade.waitlists WHERE id = ?
+        """, Long.class, waitlistId));
+    assertEquals(null, jdbc.queryForObject("""
+        SELECT service_duration_millis FROM history_upgrade.entries WHERE id = ?
+        """, Long.class, entryId));
+  }
+
+  private Entry addCalledEntry(Waitlist waitlist, Instant calledAt) {
+    Entry waiting = storage.saveEntry(entry(waitlist.id(), EntryStatus.WAITING));
+    return storage.callEntryIfWaiting(waitlist.id(), waiting.id(), calledAt).orElseThrow();
+  }
+
+  private long raceCompletions(PostgresWaitlistStorage fixed, Entry first, Entry second)
+      throws Exception {
+    CountDownLatch start = new CountDownLatch(1);
+    try (var executor = Executors.newFixedThreadPool(2)) {
+      Callable<Optional<Entry>> completeFirst = () -> {
+        assertTrue(start.await(10, TimeUnit.SECONDS));
+        return fixed.updateEntryIfUnchanged(first.withStatus(EntryStatus.SERVED), first);
+      };
+      var left = executor.submit(completeFirst);
+      var right = executor.submit(() -> {
+        assertTrue(start.await(10, TimeUnit.SECONDS));
+        return fixed.updateEntryIfUnchanged(second.withStatus(EntryStatus.SERVED), second);
+      });
+      start.countDown();
+      return left.get(10, TimeUnit.SECONDS).stream().count()
+          + right.get(10, TimeUnit.SECONDS).stream().count();
+    }
+  }
+
+  @Test
+
   void conditionalCallPreservesInsertionTimeAndRetainsCalledEntry() {
     Waitlist waitlist = storage.saveWaitlist(waitlist(3));
     Entry stored = storage.saveEntry(entry(waitlist.id(), EntryStatus.WAITING));

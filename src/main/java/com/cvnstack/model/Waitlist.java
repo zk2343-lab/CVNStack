@@ -3,7 +3,7 @@ package com.cvnstack.model;
 import java.util.Objects;
 
 /**
- * Named waitlist with a capacity and a fixed per-entry processing time.
+ * Named waitlist with capacity, configured fallback, and cumulative service statistics.
  *
  * <p>AI-assisted.
  */
@@ -14,6 +14,8 @@ public final class Waitlist {
   private final int maxLength;
   private final int processingTimePerEntryMinutes;
   private final String clientInstance;
+  private final long totalServedDurationMillis;
+  private final long servedSampleCount;
 
   /**
    * Creates a waitlist value with a placeholder instance id for tests.
@@ -21,7 +23,7 @@ public final class Waitlist {
    * @param id assigned waitlist identifier
    * @param name unique display name
    * @param maxLength maximum number of waiting entries allowed
-   * @param processingTimePerEntryMinutes minutes used for wait estimates
+   * @param processingTimePerEntryMinutes configured fallback minutes per entry
    */
   public Waitlist(
       final String id,
@@ -37,7 +39,7 @@ public final class Waitlist {
    * @param id assigned waitlist identifier
    * @param name unique display name
    * @param maxLength maximum number of waiting entries allowed
-   * @param processingTimePerEntryMinutes minutes used for wait estimates
+   * @param processingTimePerEntryMinutes configured fallback minutes per entry
    * @param clientInstance creating client instance id
    */
   public Waitlist(
@@ -46,6 +48,30 @@ public final class Waitlist {
       final int maxLength,
       final int processingTimePerEntryMinutes,
       final String clientInstance) {
+    this(id, name, maxLength, processingTimePerEntryMinutes, clientInstance, 0, 0);
+  }
+
+  /**
+   * Creates a waitlist value with the service statistics recorded in storage.
+   *
+   * @param id assigned waitlist identifier
+   * @param name unique display name
+   * @param maxLength maximum active entries
+   * @param processingTimePerEntryMinutes configured fallback minutes per entry
+   * @param clientInstance creating client instance id
+   * @param totalServedDurationMillis sum of valid service durations in milliseconds
+   * @param servedSampleCount number of valid service durations
+   */
+  public Waitlist(
+      final String id,
+      final String name,
+      final int maxLength,
+      final int processingTimePerEntryMinutes,
+      final String clientInstance,
+      final long totalServedDurationMillis,
+      final long servedSampleCount) {
+    this.totalServedDurationMillis = totalServedDurationMillis;
+    this.servedSampleCount = servedSampleCount;
     this.id = Objects.requireNonNull(id, "id");
     this.name = Objects.requireNonNull(name, "name");
     if (name.isBlank()) {
@@ -93,7 +119,7 @@ public final class Waitlist {
   }
 
   /**
-   * Returns minutes assumed per waiting entry ahead.
+   * Returns configured fallback minutes per waiting entry ahead.
    *
    * @return processing time per entry in minutes
    */
@@ -110,6 +136,24 @@ public final class Waitlist {
     return clientInstance;
   }
 
+  /**
+   * Returns the cumulative duration of valid samples.
+   *
+   * @return total duration in milliseconds
+   */
+  public long totalServedDurationMillis() {
+    return totalServedDurationMillis;
+  }
+
+  /**
+   * Returns the cumulative number of valid samples.
+   *
+   * @return sample count
+   */
+  public long servedSampleCount() {
+    return servedSampleCount;
+  }
+
   @Override
   public boolean equals(final Object other) {
     if (this == other) {
@@ -120,6 +164,8 @@ public final class Waitlist {
     }
     return maxLength == waitlist.maxLength
         && processingTimePerEntryMinutes == waitlist.processingTimePerEntryMinutes
+        && totalServedDurationMillis == waitlist.totalServedDurationMillis
+        && servedSampleCount == waitlist.servedSampleCount
         && id.equals(waitlist.id)
         && name.equals(waitlist.name)
         && clientInstance.equals(waitlist.clientInstance);
@@ -127,6 +173,7 @@ public final class Waitlist {
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, name, maxLength, processingTimePerEntryMinutes, clientInstance);
+    return Objects.hash(id, name, maxLength, processingTimePerEntryMinutes, clientInstance,
+        totalServedDurationMillis, servedSampleCount);
   }
 }

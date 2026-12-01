@@ -1,9 +1,10 @@
 package com.cvnstack.model;
 
+import java.math.BigInteger;
 import java.util.OptionalInt;
 
 /**
- * Wait-time estimate from entries ahead and configured processing time.
+ * Estimates wait time from cumulative service history or the configured fallback.
  *
  * <p>AI-assisted.
  */
@@ -14,21 +15,28 @@ public final class WaitEstimate {
   /**
    * Minutes until service for a waiting entry.
    *
-   * <p>Returns empty when the entry is not waiting. This iteration does not use
-   * completion history.
+   * <p>Rounds up after multiplying by entries ahead and caps the result at the
+   * largest integer supported by the API.
    *
    * @param entriesAhead waiting entries ranked ahead of the target
-   * @param processingTimePerEntryMinutes configured minutes per entry
+   * @param waitlist source of completion history and configured fallback
    * @return estimated minutes, or empty when not applicable
    */
   public static OptionalInt minutes(
-      final OptionalInt entriesAhead, final int processingTimePerEntryMinutes) {
+      final OptionalInt entriesAhead, final Waitlist waitlist) {
     if (entriesAhead.isEmpty()) {
       return OptionalInt.empty();
     }
-    if (processingTimePerEntryMinutes < 0) {
-      throw new IllegalArgumentException("processingTimePerEntryMinutes must not be negative");
+    int ahead = entriesAhead.getAsInt();
+    if (waitlist.servedSampleCount() == 0) {
+      long minutes = (long) ahead * waitlist.processingTimePerEntryMinutes();
+      return OptionalInt.of((int) Math.min(minutes, Integer.MAX_VALUE));
     }
-    return OptionalInt.of(entriesAhead.getAsInt() * processingTimePerEntryMinutes);
+    BigInteger numerator = BigInteger.valueOf(ahead)
+        .multiply(BigInteger.valueOf(waitlist.totalServedDurationMillis()));
+    BigInteger denominator = BigInteger.valueOf(waitlist.servedSampleCount())
+        .multiply(BigInteger.valueOf(60_000));
+    BigInteger minutes = numerator.add(denominator).subtract(BigInteger.ONE).divide(denominator);
+    return OptionalInt.of(minutes.min(BigInteger.valueOf(Integer.MAX_VALUE)).intValueExact());
   }
 }

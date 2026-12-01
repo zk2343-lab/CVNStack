@@ -41,7 +41,7 @@ Storage ports: `WaitlistStorage` and `CacheStorage` in `service` (impls in #18 /
 
 Error body: `{ "error": "NOT_FOUND", "message": "..." }`.
 
-Priority is an integer 1–5. **5 is the most urgent.** Default is 1. Among `WAITING` entries, higher priority comes first, then earlier insertion time. Position starts at 1. Estimate is `entriesAhead * processingTimePerEntryMinutes`. Position and estimate are null unless the entry is `WAITING`.
+Priority is an integer 1–5. **5 is the most urgent.** Default is 1. Among `WAITING` entries, higher priority comes first, then earlier insertion time. Position starts at 1. Estimates multiply waiting entries ahead by the cumulative per-waitlist mean of valid `CALLED` to `SERVED` durations and round up to integer minutes at the end. With no samples, estimates use `entriesAhead * processingTimePerEntryMinutes`. Estimates are capped at the maximum API integer. Position and estimate are null unless the entry is `WAITING`.
 
 `WAITING` → `CALLED` → `SERVED`. `WAITING` or `CALLED` → `CANCELLED`. `SERVED` and `CANCELLED` are terminal.
 

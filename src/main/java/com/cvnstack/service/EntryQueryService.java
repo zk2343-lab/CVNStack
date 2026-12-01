@@ -59,7 +59,7 @@ public class EntryQueryService {
       }
       position = index + 1;
       estimatedWaitTimeMinutes = WaitEstimate.minutes(
-          OptionalInt.of(position - 1), waitlist.processingTimePerEntryMinutes()).getAsInt();
+          OptionalInt.of(index), waitlist).getAsInt();
     }
 
     return new EntryResponse(waitlistId, entry.id(), entry.status(), entry.priority(),

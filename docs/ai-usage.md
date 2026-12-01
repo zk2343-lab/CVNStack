@@ -689,3 +689,17 @@ Git merges this file with the union driver, so two entries appended at the end b
 - **Files.** `docs/gcp.md`, `README.md`, this file.
 - **Verification.** Cloud SQL `cvnstack-pg` (`10.20.0.3:5432`) reached `RUNNABLE`; VPC check confirmed PostgreSQL TCP and Memorystore Redis `+PONG`; Cloud Run revision `cvnstack-service-00001-47k` applied Flyway V1 and V2 migrations and served `https://cvnstack-service-xgl4tzechq-uc.a.run.app/health` with HTTP 200; live walkthrough verified create waitlist, two-instance entries, GET ranking, `serve-next`, `PATCH SERVED`, `DELETE`, and empty `204`.
 - **Tokens.** **16,031,348** incremental tokens since the Issue 44 snapshot (uncached input 965,401 + output 26,014 + cache read 15,039,933; cumulative local Antigravity session total 56,327,464 on 2026-11-27).
+
+### Issue 47 — Rolling wait-time estimates from served durations
+
+- **Completed.** 2026-12-01
+- **Tool.** OpenAI Codex
+- **Source.** https://openai.com/codex/
+- **Purpose.** Record service durations and cumulative statistics in PostgreSQL, use completion history for wait estimates, and verify concurrency, migration, cache compatibility, and API behavior.
+- **Prompt.**
+
+  > Implement issue #47 on a separate branch and leave it uncommitted. Record valid CALLED-to-SERVED durations and cumulative per-waitlist totals and counts atomically in PostgreSQL. Use that history for every wait estimate, with final upward rounding and the configured fallback when history is empty. Preserve API and Redis behavior, update the README and shared reference, and run Java 21 tests covering migration, concurrency, rollback, cache compatibility, and API responses.
+
+- **Files.** `.agents/skills/cvnstack-code-change/reference.md`, `README.md`, `src/main/java/com/cvnstack/model/Entry.java`, `src/main/java/com/cvnstack/model/WaitEstimate.java`, `src/main/java/com/cvnstack/model/Waitlist.java`, `src/main/java/com/cvnstack/service/CreateEntryService.java`, `src/main/java/com/cvnstack/service/EntryQueryService.java`, `src/main/java/com/cvnstack/service/EntryRulesService.java`, `src/main/java/com/cvnstack/service/PatchEntryService.java`, `src/main/java/com/cvnstack/service/PostgresWaitlistStorage.java`, `src/main/java/com/cvnstack/service/RedisCacheStorage.java`, `src/main/java/com/cvnstack/service/WaitlistQueryService.java`, `src/main/java/com/cvnstack/service/WaitlistStorage.java`, `src/test/java/com/cvnstack/controller/ReadPathApiTest.java`, `src/test/java/com/cvnstack/model/WaitEstimateTest.java`, `src/test/java/com/cvnstack/service/EntryRulesServiceTest.java`, `src/test/java/com/cvnstack/service/PostgresWaitlistStorageTest.java`, `src/test/java/com/cvnstack/service/RedisCacheStorageTest.java`, `src/main/resources/db/migration/V3__served_duration_statistics.sql`, `docs/ai-usage.md`.
+- **Verification.** Java 21. `mvn test` and `mvn verify` each passed all 279 tests, including PostgreSQL 16 and Redis 7.4 Testcontainers suites. Checkstyle reported zero violations and the JaCoCo coverage gate passed.
+- **Tokens.** **3,131,766** (session usage obtained from Codex CLI).
