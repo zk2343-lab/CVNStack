@@ -39,7 +39,7 @@ class PatchEntryServiceTest {
   private final CacheStorage cache = mock(CacheStorage.class);
   private final PatchEntryService service = new PatchEntryService(
       storage, new CacheConsistencyService(storage, cache, new EntryRulesService()),
-      new EntryRulesService());
+      new EntryRulesService(), mock(WebhookWorker.class));
   private final Instant inserted = Instant.parse("2020-01-01T00:00:00Z");
   private final Instant updated = inserted.plusSeconds(10);
   private Entry current;
@@ -69,7 +69,8 @@ class PatchEntryServiceTest {
   void allowedTransitionSetsCalledAtAndUsesDatabaseTimestamp() {
     persist();
     Instant before = Instant.now();
-    var response = service.patchEntry("wl", "e", new PatchEntryRequest(EntryStatus.CALLED, null));
+    var response = service.patchEntry("wl", "e", "caller",
+        new PatchEntryRequest(EntryStatus.CALLED, null));
     assertEquals(EntryStatus.CALLED, response.status());
     assertEquals(updated.plusSeconds(20), response.updatedAt());
     assertNull(response.position());
@@ -99,7 +100,8 @@ class PatchEntryServiceTest {
     Entry middle = new Entry("middle", "wl", "Middle", 3, EntryStatus.WAITING, inserted);
     when(storage.findEntriesByWaitlistId("wl"))
         .thenReturn(List.of(high, middle, current.withPriority(4)));
-    var response = service.patchEntry("wl", "e", new PatchEntryRequest(EntryStatus.WAITING, 4));
+    var response = service.patchEntry("wl", "e", "caller",
+        new PatchEntryRequest(EntryStatus.WAITING, 4));
     assertEquals(4, response.priority());
     assertEquals(2, response.position());
     assertEquals(5, response.estimatedWaitTimeMinutes());
@@ -109,7 +111,7 @@ class PatchEntryServiceTest {
   void priorityOnlyRecalculatesAndPreservesCalledAt() {
     persist();
     when(storage.findEntriesByWaitlistId("wl")).thenReturn(List.of(current.withPriority(5)));
-    var response = service.patchEntry("wl", "e", new PatchEntryRequest(null, 5));
+    var response = service.patchEntry("wl", "e", "caller", new PatchEntryRequest(null, 5));
     assertEquals(1, response.position());
     assertEquals(0, response.estimatedWaitTimeMinutes());
     ArgumentCaptor<Entry> desired = ArgumentCaptor.forClass(Entry.class);
@@ -135,7 +137,7 @@ class PatchEntryServiceTest {
   void missingWaitlist() {
     when(storage.findWaitlistById("wl")).thenReturn(Optional.empty());
     assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class,
-        () -> service.patchEntry("wl", "e", new PatchEntryRequest(null, 5))).status());
+        () -> service.patchEntry("wl", "e", "caller", new PatchEntryRequest(null, 5))).status());
     verify(storage, never()).findEntry(any(), any());
   }
 
@@ -143,14 +145,14 @@ class PatchEntryServiceTest {
   void missingEntry() {
     when(storage.findEntry("wl", "e")).thenReturn(Optional.empty());
     assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class,
-        () -> service.patchEntry("wl", "e", new PatchEntryRequest(null, 5))).status());
+        () -> service.patchEntry("wl", "e", "caller", new PatchEntryRequest(null, 5))).status());
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"status", "priority", "both"})
   void repeatedValuesNeverWrite(String field) {
     when(storage.findEntriesByWaitlistId("wl")).thenReturn(List.of(current));
-    var response = service.patchEntry("wl", "e", new PatchEntryRequest(
+    var response = service.patchEntry("wl", "e", "caller", new PatchEntryRequest(
         field.equals("priority") ? null : EntryStatus.WAITING,
         field.equals("status") ? null : 1));
     assertEquals(updated, response.updatedAt());
@@ -172,7 +174,7 @@ class PatchEntryServiceTest {
     current = entry(EntryStatus.CALLED, 1, inserted);
     when(storage.findEntry("wl", "e")).thenReturn(Optional.of(current));
     persist();
-    service.patchEntry("wl", "e", new PatchEntryRequest(status, 5));
+    service.patchEntry("wl", "e", "caller", new PatchEntryRequest(status, 5));
     ArgumentCaptor<Entry> desired = ArgumentCaptor.forClass(Entry.class);
     verify(storage).updateEntryIfUnchanged(desired.capture(), eq(current));
     assertEquals(inserted, desired.getValue().calledAt());
@@ -182,7 +184,7 @@ class PatchEntryServiceTest {
   @Test
   void waitingCancellationDoesNotInventCalledAt() {
     persist();
-    service.patchEntry("wl", "e", new PatchEntryRequest(EntryStatus.CANCELLED, null));
+    service.patchEntry("wl", "e", "caller", new PatchEntryRequest(EntryStatus.CANCELLED, null));
     ArgumentCaptor<Entry> desired = ArgumentCaptor.forClass(Entry.class);
     verify(storage).updateEntryIfUnchanged(desired.capture(), eq(current));
     assertNull(desired.getValue().calledAt());
@@ -193,7 +195,7 @@ class PatchEntryServiceTest {
     current = entry(EntryStatus.CALLED, 1, inserted);
     when(storage.findEntry("wl", "e")).thenReturn(Optional.of(current));
     persist();
-    service.patchEntry("wl", "e", new PatchEntryRequest(null, 5));
+    service.patchEntry("wl", "e", "caller", new PatchEntryRequest(null, 5));
     ArgumentCaptor<Entry> desired = ArgumentCaptor.forClass(Entry.class);
     verify(storage).updateEntryIfUnchanged(desired.capture(), eq(current));
     assertEquals(inserted, desired.getValue().calledAt());
@@ -213,7 +215,7 @@ class PatchEntryServiceTest {
     when(storage.findEntry("wl", "e")).thenReturn(Optional.of(current), Optional.empty());
     when(storage.updateEntryIfUnchanged(any(), any())).thenReturn(Optional.empty());
     assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class,
-        () -> service.patchEntry("wl", "e", new PatchEntryRequest(null, 5))).status());
+        () -> service.patchEntry("wl", "e", "caller", new PatchEntryRequest(null, 5))).status());
   }
 
   @Test
@@ -222,13 +224,13 @@ class PatchEntryServiceTest {
     when(storage.findEntry("wl", "e")).thenReturn(Optional.of(current), Optional.of(latest));
     when(storage.updateEntryIfUnchanged(any(), any())).thenReturn(Optional.empty(),
         Optional.of(latest.withPriority(5)));
-    service.patchEntry("wl", "e", new PatchEntryRequest(null, 5));
+    service.patchEntry("wl", "e", "caller", new PatchEntryRequest(null, 5));
     verify(storage).updateEntryIfUnchanged(latest.withPriority(5), latest);
   }
 
   private void assertBadRequest(PatchEntryRequest request) {
     assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class,
-        () -> service.patchEntry("wl", "e", request)).status());
+        () -> service.patchEntry("wl", "e", "caller", request)).status());
   }
 }
 

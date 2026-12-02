@@ -124,7 +124,7 @@ class PostgresWaitlistStorageTest {
     assertTrue(storage.findWaitlistById(missingId).isEmpty());
     assertTrue(storage.findEntry(missingId, missingId).isEmpty());
     assertTrue(storage.callEntryIfWaiting(missingId, missingId, INSERTED).isEmpty());
-    assertFalse(storage.deleteEntry(missingId, missingId));
+    assertTrue(storage.deleteEntry(missingId, missingId).isEmpty());
     EntryQueryService service = new EntryQueryService(storage,
         new CacheConsistencyService(storage, mock(CacheStorage.class), new EntryRulesService()));
     ApiException missingWaitlist = assertThrows(ApiException.class,
@@ -147,7 +147,7 @@ class PostgresWaitlistStorageTest {
     assertEquals(Optional.of(changed), storage.findWaitlistById(waitlist.id()));
     assertTrue(storage.findWaitlistByName(waitlist.name()).isEmpty());
     assertEquals(0, flyway.migrate().migrationsExecuted);
-    assertEquals(2, flyway.info().applied().length);
+    assertEquals(3, flyway.info().applied().length);
   }
 
   @Test
@@ -257,7 +257,7 @@ class PostgresWaitlistStorageTest {
         .orElseThrow();
     assertEquals(INSERTED, served.calledAt());
     assertEquals(Optional.of(served), storage.findEntry(waitlist.id(), original.id()));
-    assertTrue(storage.deleteEntry(waitlist.id(), original.id()));
+    assertTrue(storage.deleteEntry(waitlist.id(), original.id()).isPresent());
     assertTrue(storage.updateEntryIfUnchanged(served, served).isEmpty());
   }
 
@@ -267,9 +267,9 @@ class PostgresWaitlistStorageTest {
     Entry stored = storage.saveEntry(entry(waitlist.id(), EntryStatus.WAITING));
     String otherId = UUID.randomUUID().toString();
     assertTrue(storage.findEntry(otherId, stored.id()).isEmpty());
-    assertFalse(storage.deleteEntry(otherId, stored.id()));
-    assertTrue(storage.deleteEntry(waitlist.id(), stored.id()));
-    assertFalse(storage.deleteEntry(waitlist.id(), stored.id()));
+    assertTrue(storage.deleteEntry(otherId, stored.id()).isEmpty());
+    assertEquals(stored, storage.deleteEntry(waitlist.id(), stored.id()).orElseThrow());
+    assertTrue(storage.deleteEntry(waitlist.id(), stored.id()).isEmpty());
   }
 
   @Test

@@ -689,3 +689,41 @@ Git merges this file with the union driver, so two entries appended at the end b
 - **Files.** `docs/gcp.md`, `README.md`, this file.
 - **Verification.** Cloud SQL `cvnstack-pg` (`10.20.0.3:5432`) reached `RUNNABLE`; VPC check confirmed PostgreSQL TCP and Memorystore Redis `+PONG`; Cloud Run revision `cvnstack-service-00001-47k` applied Flyway V1 and V2 migrations and served `https://cvnstack-service-xgl4tzechq-uc.a.run.app/health` with HTTP 200; live walkthrough verified create waitlist, two-instance entries, GET ranking, `serve-next`, `PATCH SERVED`, `DELETE`, and empty `204`.
 - **Tokens.** **16,031,348** incremental tokens since the Issue 44 snapshot (uncached input 965,401 + output 26,014 + cache read 15,039,933; cumulative local Antigravity session total 56,327,464 on 2026-11-27).
+
+### Issue 49 - Waitlist webhook registration and delivery worker
+
+- **Completed.** 2026-12-01
+- **Tool.** OpenAI Codex
+- **Source.** https://openai.com/codex/
+- **Purpose.** Register one callback URL per waitlist and dispatch best-effort webhook events after committed entry mutations.
+- **Prompt.**
+
+> Implement Issue 49 by storing one validated HTTP or HTTPS callback URL per waitlist. Send the exact event payload asynchronously after committed serve-next, changed PATCH, and DELETE operations, using the initiating X-Client-Instance. Use a best-effort in-process worker with an HTTP timeout, delivery failure logging, and private destination safeguards. Add local HTTP tests for registration, delivery, failure isolation, and mutations that emit no event, and update the README and AI usage log.
+
+- **Files.**
+- `README.md`
+- `src/main/java/com/cvnstack/controller/DeleteEntryController.java`
+- `src/main/java/com/cvnstack/controller/PatchEntryController.java`
+- `src/main/java/com/cvnstack/controller/ServeNextController.java`
+- `src/main/java/com/cvnstack/controller/WebhookController.java`
+- `src/main/java/com/cvnstack/model/request/WebhookRequest.java`
+- `src/main/java/com/cvnstack/model/response/WebhookResponse.java`
+- `src/main/java/com/cvnstack/model/Waitlist.java`
+- `src/main/java/com/cvnstack/model/WebhookEvent.java`
+- `src/main/java/com/cvnstack/service/DeleteEntryService.java`
+- `src/main/java/com/cvnstack/service/PatchEntryService.java`
+- `src/main/java/com/cvnstack/service/PostgresWaitlistStorage.java`
+- `src/main/java/com/cvnstack/service/ServeNextService.java`
+- `src/main/java/com/cvnstack/service/WaitlistStorage.java`
+- `src/main/java/com/cvnstack/service/WaitlistWebhookService.java`
+- `src/main/java/com/cvnstack/service/WebhookWorker.java`
+- `src/main/resources/db/migration/V3__waitlist_webhook.sql`
+- `src/test/java/com/cvnstack/controller/DeleteEntryControllerTest.java`
+- `src/test/java/com/cvnstack/controller/WebhookApiTest.java`
+- `src/test/java/com/cvnstack/service/DeleteEntryServiceTest.java`
+- `src/test/java/com/cvnstack/service/PatchEntryServiceTest.java`
+- `src/test/java/com/cvnstack/service/PostgresWaitlistStorageTest.java`
+- `src/test/java/com/cvnstack/service/ServeNextServiceTest.java`
+- `docs/ai-usage.md`
+- **Verification.** Maven ran 277 tests with zero failures, errors, or skips, and Checkstyle reported zero violations.
+- **Tokens.** 2630649(Obtained from CodeX CLI token usage report)

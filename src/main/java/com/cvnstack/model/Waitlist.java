@@ -14,6 +14,7 @@ public final class Waitlist {
   private final int maxLength;
   private final int processingTimePerEntryMinutes;
   private final String clientInstance;
+  private final String webhookUrl;
 
   /**
    * Creates a waitlist value with a placeholder instance id for tests.
@@ -46,6 +47,27 @@ public final class Waitlist {
       final int maxLength,
       final int processingTimePerEntryMinutes,
       final String clientInstance) {
+    this(id, name, maxLength, processingTimePerEntryMinutes, clientInstance, null);
+  }
+
+  /**
+   * Creates a waitlist value with its optional callback URL.
+   *
+   * @param id assigned waitlist identifier
+   * @param name unique display name
+   * @param maxLength maximum number of waiting entries allowed
+   * @param processingTimePerEntryMinutes minutes used for wait estimates
+   * @param clientInstance creating client instance id
+   * @param webhookUrl registered callback, or null
+   */
+  public Waitlist(
+      final String id,
+      final String name,
+      final int maxLength,
+      final int processingTimePerEntryMinutes,
+      final String clientInstance,
+      final String webhookUrl) {
+    this.webhookUrl = webhookUrl;
     this.id = Objects.requireNonNull(id, "id");
     this.name = Objects.requireNonNull(name, "name");
     if (name.isBlank()) {
@@ -110,6 +132,15 @@ public final class Waitlist {
     return clientInstance;
   }
 
+  /**
+   * Returns the registered callback URL.
+   *
+   * @return callback URL, or null
+   */
+  public String webhookUrl() {
+    return webhookUrl;
+  }
+
   @Override
   public boolean equals(final Object other) {
     if (this == other) {
@@ -122,11 +153,13 @@ public final class Waitlist {
         && processingTimePerEntryMinutes == waitlist.processingTimePerEntryMinutes
         && id.equals(waitlist.id)
         && name.equals(waitlist.name)
-        && clientInstance.equals(waitlist.clientInstance);
+        && clientInstance.equals(waitlist.clientInstance)
+        && Objects.equals(webhookUrl, waitlist.webhookUrl);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(id, name, maxLength, processingTimePerEntryMinutes, clientInstance);
+    return Objects.hash(id, name, maxLength, processingTimePerEntryMinutes, clientInstance,
+        webhookUrl);
   }
 }

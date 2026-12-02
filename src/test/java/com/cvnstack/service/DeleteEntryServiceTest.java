@@ -11,8 +11,11 @@ import static org.mockito.Mockito.when;
 
 import com.cvnstack.error.ApiException;
 import com.cvnstack.error.ErrorCode;
+import com.cvnstack.model.Entry;
+import com.cvnstack.model.EntryStatus;
 import com.cvnstack.model.Waitlist;
 import com.cvnstack.model.response.DeleteEntryResponse;
+import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,13 +40,16 @@ class DeleteEntryServiceTest {
   @Mock
   private CacheStorage cache;
 
+  @Mock
+  private WebhookWorker webhooks;
+
   private DeleteEntryService service;
   private InOrder calls;
 
   @BeforeEach
   void setUp() {
     service = new DeleteEntryService(
-        storage, new CacheConsistencyService(storage, cache, new EntryRulesService()));
+        storage, new CacheConsistencyService(storage, cache, new EntryRulesService()), webhooks);
     calls = inOrder(storage);
   }
 
@@ -55,10 +61,10 @@ class DeleteEntryServiceTest {
   @Test
   void successfulDeleteReturnsConfirmation() {
     existingWaitlist();
-    when(storage.deleteEntry("wl-1", "e-1")).thenReturn(true);
+    when(storage.deleteEntry("wl-1", "e-1")).thenReturn(deletedEntry());
 
     assertEquals(new DeleteEntryResponse("Entry successfully removed", "e-1", "wl-1"),
-        service.deleteEntry("wl-1", "e-1"));
+        service.deleteEntry("wl-1", "e-1", "caller"));
 
     verifyDeleteCalls();
     verify(cache).deleteEntry("wl-1", "e-1");
@@ -72,26 +78,27 @@ class DeleteEntryServiceTest {
     assertNotFound("Waitlist does not exist");
 
     calls.verify(storage).findWaitlistById("wl-1");
-    verifyNoInteractions(cache);
+    verifyNoInteractions(cache, webhooks);
   }
 
   @Test
   void missingEntryReturns404() {
     existingWaitlist();
-    when(storage.deleteEntry("wl-1", "e-1")).thenReturn(false);
+    when(storage.deleteEntry("wl-1", "e-1")).thenReturn(Optional.empty());
 
     assertNotFound("Entry does not exist");
 
     verifyDeleteCalls();
-    verifyNoInteractions(cache);
+    verifyNoInteractions(cache, webhooks);
   }
 
   @Test
   void secondDeleteReturns404() {
     existingWaitlist();
-    when(storage.deleteEntry("wl-1", "e-1")).thenReturn(true, false);
+    when(storage.deleteEntry("wl-1", "e-1"))
+        .thenReturn(deletedEntry()).thenReturn(Optional.empty());
 
-    assertEquals("e-1", service.deleteEntry("wl-1", "e-1").entryId());
+    assertEquals("e-1", service.deleteEntry("wl-1", "e-1", "caller").entryId());
     assertNotFound("Entry does not exist");
 
     verifyDeleteCalls();
@@ -105,10 +112,14 @@ class DeleteEntryServiceTest {
     when(storage.deleteEntry("wl-1", "e-1")).thenThrow(failure);
 
     assertSame(failure, assertThrows(RuntimeException.class,
-        () -> service.deleteEntry("wl-1", "e-1")));
+        () -> service.deleteEntry("wl-1", "e-1", "caller")));
 
     verifyDeleteCalls();
-    verifyNoInteractions(cache);
+    verifyNoInteractions(cache, webhooks);
+  }
+
+  private static Optional<Entry> deletedEntry() {
+    return Optional.of(new Entry("e-1", "wl-1", "Alice", 1, EntryStatus.WAITING, Instant.EPOCH));
   }
 
   private void existingWaitlist() {
@@ -118,7 +129,7 @@ class DeleteEntryServiceTest {
 
   private void assertNotFound(String message) {
     ApiException exception = assertThrows(ApiException.class,
-        () -> service.deleteEntry("wl-1", "e-1"));
+        () -> service.deleteEntry("wl-1", "e-1", "caller"));
     assertEquals(HttpStatus.NOT_FOUND, exception.status());
     assertEquals(ErrorCode.NOT_FOUND, exception.errorCode());
     assertEquals(message, exception.getMessage());
