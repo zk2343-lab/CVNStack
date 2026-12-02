@@ -49,13 +49,16 @@ class ServeNextServiceTest {
   @Mock
   private CacheStorage cache;
 
+  @Mock
+  private WebhookWorker webhooks;
+
   private ServeNextService service;
 
   @BeforeEach
   void setUp() {
     service = new ServeNextService(
         storage, cache, new CacheConsistencyService(storage, cache, new EntryRulesService()),
-        new EntryRulesService());
+        new EntryRulesService(), webhooks);
   }
 
   @AfterEach
@@ -74,7 +77,7 @@ class ServeNextServiceTest {
     givenClaimSucceeds(urgent);
     Instant before = Instant.now();
 
-    ServeNextResponse response = service.serveNext("wl-1").orElseThrow();
+    ServeNextResponse response = service.serveNext("wl-1", "caller").orElseThrow();
 
     Instant after = Instant.now();
     assertEquals("wl-1", response.waitlistId());
@@ -100,7 +103,7 @@ class ServeNextServiceTest {
     givenEntries(List.of(late, early));
     givenClaimSucceeds(early);
 
-    ServeNextResponse response = service.serveNext("wl-1").orElseThrow();
+    ServeNextResponse response = service.serveNext("wl-1", "caller").orElseThrow();
 
     assertEquals("early", response.entryId());
     verify(storage, never()).callEntryIfWaiting(eq("wl-1"), eq("late"), any());
@@ -110,7 +113,8 @@ class ServeNextServiceTest {
   void emptyWaitlistReturnsEmptyWithoutWrites() {
     givenEntries(List.of());
 
-    assertTrue(service.serveNext("wl-1").isEmpty());
+    assertTrue(service.serveNext("wl-1", "caller").isEmpty());
+    verifyNoInteractions(webhooks);
 
     verify(storage, never()).callEntryIfWaiting(anyString(), anyString(), any());
     verify(cache).tryAcquireServeLock("wl-1");
@@ -126,7 +130,8 @@ class ServeNextServiceTest {
         entry("served", 5, EntryStatus.SERVED, T0),
         entry("cancelled", 5, EntryStatus.CANCELLED, T0)));
 
-    assertTrue(service.serveNext("wl-1").isEmpty());
+    assertTrue(service.serveNext("wl-1", "caller").isEmpty());
+    verifyNoInteractions(webhooks);
 
     verify(storage, never()).callEntryIfWaiting(anyString(), anyString(), any());
     verify(cache).tryAcquireServeLock("wl-1");
@@ -140,7 +145,7 @@ class ServeNextServiceTest {
     when(storage.findWaitlistById("missing")).thenReturn(Optional.empty());
 
     ApiException exception = assertThrows(ApiException.class,
-        () -> service.serveNext("missing"));
+        () -> service.serveNext("missing", "caller"));
 
     assertEquals(HttpStatus.NOT_FOUND, exception.status());
     assertEquals(ErrorCode.NOT_FOUND, exception.errorCode());
@@ -158,7 +163,7 @@ class ServeNextServiceTest {
         .thenReturn(Optional.empty());
     givenClaimSucceeds(second);
 
-    ServeNextResponse response = service.serveNext("wl-1").orElseThrow();
+    ServeNextResponse response = service.serveNext("wl-1", "caller").orElseThrow();
 
     assertEquals("second", response.entryId());
     InOrder order = inOrder(storage, cache);
@@ -177,7 +182,8 @@ class ServeNextServiceTest {
     when(storage.callEntryIfWaiting(eq("wl-1"), eq("first"), any()))
         .thenReturn(Optional.empty());
 
-    assertTrue(service.serveNext("wl-1").isEmpty());
+    assertTrue(service.serveNext("wl-1", "caller").isEmpty());
+    verifyNoInteractions(webhooks);
 
     verify(cache).tryAcquireServeLock("wl-1");
     verify(cache).releaseServeLock("wl-1");
@@ -192,7 +198,7 @@ class ServeNextServiceTest {
     when(storage.callEntryIfWaiting(eq("wl-1"), eq("first"), any()))
         .thenThrow(new IllegalStateException("Database unavailable"));
 
-    assertThrows(IllegalStateException.class, () -> service.serveNext("wl-1"));
+    assertThrows(IllegalStateException.class, () -> service.serveNext("wl-1", "caller"));
 
     verify(cache).tryAcquireServeLock("wl-1");
     verify(cache).releaseServeLock("wl-1");
@@ -207,7 +213,7 @@ class ServeNextServiceTest {
     givenClaimSucceeds(first);
     doThrow(new IllegalStateException("Redis unavailable")).when(cache).putEntry(any());
 
-    ServeNextResponse response = service.serveNext("wl-1").orElseThrow();
+    ServeNextResponse response = service.serveNext("wl-1", "caller").orElseThrow();
 
     assertEquals("first", response.entryId());
     InOrder order = inOrder(storage, cache);

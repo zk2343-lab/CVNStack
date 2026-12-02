@@ -691,7 +691,6 @@ Git merges this file with the union driver, so two entries appended at the end b
 - **Tokens.** **16,031,348** incremental tokens since the Issue 44 snapshot (uncached input 965,401 + output 26,014 + cache read 15,039,933; cumulative local Antigravity session total 56,327,464 on 2026-11-27).
 
 ### Issue 47 — Rolling wait-time estimates from served durations
-
 - **Completed.** 2026-12-01
 - **Tool.** OpenAI Codex
 - **Source.** https://openai.com/codex/
@@ -703,3 +702,41 @@ Git merges this file with the union driver, so two entries appended at the end b
 - **Files.** `.agents/skills/cvnstack-code-change/reference.md`, `README.md`, `src/main/java/com/cvnstack/model/Entry.java`, `src/main/java/com/cvnstack/model/WaitEstimate.java`, `src/main/java/com/cvnstack/model/Waitlist.java`, `src/main/java/com/cvnstack/service/CreateEntryService.java`, `src/main/java/com/cvnstack/service/EntryQueryService.java`, `src/main/java/com/cvnstack/service/EntryRulesService.java`, `src/main/java/com/cvnstack/service/PatchEntryService.java`, `src/main/java/com/cvnstack/service/PostgresWaitlistStorage.java`, `src/main/java/com/cvnstack/service/RedisCacheStorage.java`, `src/main/java/com/cvnstack/service/WaitlistQueryService.java`, `src/main/java/com/cvnstack/service/WaitlistStorage.java`, `src/test/java/com/cvnstack/controller/ReadPathApiTest.java`, `src/test/java/com/cvnstack/model/WaitEstimateTest.java`, `src/test/java/com/cvnstack/service/EntryRulesServiceTest.java`, `src/test/java/com/cvnstack/service/PostgresWaitlistStorageTest.java`, `src/test/java/com/cvnstack/service/RedisCacheStorageTest.java`, `src/main/resources/db/migration/V3__served_duration_statistics.sql`, `docs/ai-usage.md`.
 - **Verification.** Java 21. `mvn test` and `mvn verify` each passed all 279 tests, including PostgreSQL 16 and Redis 7.4 Testcontainers suites. Checkstyle reported zero violations and the JaCoCo coverage gate passed.
 - **Tokens.** **3,131,766** (session usage obtained from Codex CLI).
+
+### Issue 49 - Waitlist webhook registration and delivery worker
+- **Completed.** 2026-12-01
+- **Tool.** OpenAI Codex
+- **Source.** https://openai.com/codex/
+- **Purpose.** Register one callback URL per waitlist and dispatch best-effort webhook events after committed entry mutations.
+- **Prompt.**
+
+> Implement Issue 49 by storing one validated HTTP or HTTPS callback URL per waitlist. Send the exact event payload asynchronously after committed serve-next, changed PATCH, and DELETE operations, using the initiating X-Client-Instance. Use a best-effort in-process worker with an HTTP timeout, delivery failure logging, and private destination safeguards. Add local HTTP tests for registration, delivery, failure isolation, and mutations that emit no event, and update the README and AI usage log.
+
+- **Files.**
+- `README.md`
+- `src/main/java/com/cvnstack/controller/DeleteEntryController.java`
+- `src/main/java/com/cvnstack/controller/PatchEntryController.java`
+- `src/main/java/com/cvnstack/controller/ServeNextController.java`
+- `src/main/java/com/cvnstack/controller/WebhookController.java`
+- `src/main/java/com/cvnstack/model/request/WebhookRequest.java`
+- `src/main/java/com/cvnstack/model/response/WebhookResponse.java`
+- `src/main/java/com/cvnstack/model/Waitlist.java`
+- `src/main/java/com/cvnstack/model/WebhookEvent.java`
+- `src/main/java/com/cvnstack/service/DeleteEntryService.java`
+- `src/main/java/com/cvnstack/service/PatchEntryService.java`
+- `src/main/java/com/cvnstack/service/PostgresWaitlistStorage.java`
+- `src/main/java/com/cvnstack/service/ServeNextService.java`
+- `src/main/java/com/cvnstack/service/WaitlistStorage.java`
+- `src/main/java/com/cvnstack/service/WaitlistWebhookService.java`
+- `src/main/java/com/cvnstack/service/WebhookWorker.java`
+- `src/main/resources/db/migration/V3__waitlist_webhook.sql`
+- `src/test/java/com/cvnstack/controller/DeleteEntryControllerTest.java`
+- `src/test/java/com/cvnstack/controller/WebhookApiTest.java`
+- `src/test/java/com/cvnstack/service/DeleteEntryServiceTest.java`
+- `src/test/java/com/cvnstack/service/PatchEntryServiceTest.java`
+- `src/test/java/com/cvnstack/service/PostgresWaitlistStorageTest.java`
+- `src/test/java/com/cvnstack/service/ServeNextServiceTest.java`
+- `docs/ai-usage.md`
+- **Verification.** Maven ran 284 tests with zero failures, errors, or skips, and Checkstyle reported zero violations.
+- **Tokens.** 4060431(Obtained from CodeX CLI token usage report)
+

@@ -40,7 +40,7 @@ public class DeleteEntryController {
       @RequestHeader(value = ClientInstanceHeader.NAME, required = false) String clientInstance,
       @PathVariable("waitlistId") String waitlistId,
       @PathVariable("entryId") String entryId) {
-    ClientInstanceHeader.require(clientInstance);
-    return ResponseEntity.ok(service.deleteEntry(waitlistId, entryId));
+    return ResponseEntity.ok(service.deleteEntry(
+        waitlistId, entryId, ClientInstanceHeader.require(clientInstance)));
   }
 }

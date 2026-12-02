@@ -4,6 +4,7 @@ import com.cvnstack.error.ApiException;
 import com.cvnstack.model.Entry;
 import com.cvnstack.model.EntryStatus;
 import com.cvnstack.model.Waitlist;
+import com.cvnstack.model.WebhookEvent;
 import com.cvnstack.model.request.PatchEntryRequest;
 import com.cvnstack.model.response.PatchEntryResponse;
 import java.time.Instant;
@@ -22,6 +23,7 @@ public class PatchEntryService {
 
   private final WaitlistStorage storage;
   private final CacheConsistencyService consistency;
+  private final WebhookWorker webhooks;
   private final EntryRulesService rules;
 
   /**
@@ -30,11 +32,16 @@ public class PatchEntryService {
    * @param storage PostgreSQL storage port
    * @param consistency PostgreSQL-then-Redis coordinator
    * @param rules entry validation and ranking rules
+   * @param webhooks callback dispatcher
    */
   public PatchEntryService(
-      @Lazy WaitlistStorage storage, CacheConsistencyService consistency, EntryRulesService rules) {
+      @Lazy WaitlistStorage storage,
+      CacheConsistencyService consistency,
+      EntryRulesService rules,
+      WebhookWorker webhooks) {
     this.storage = storage;
     this.consistency = consistency;
+    this.webhooks = webhooks;
     this.rules = rules;
   }
 
@@ -43,11 +50,12 @@ public class PatchEntryService {
    *
    * @param waitlistId owning waitlist id
    * @param entryId entry id
+   * @param clientInstance initiating client instance
    * @param request requested fields
    * @return persisted entry with derived waiting information
    */
   public PatchEntryResponse patchEntry(
-      String waitlistId, String entryId, PatchEntryRequest request) {
+      String waitlistId, String entryId, String clientInstance, PatchEntryRequest request) {
     if (request == null || (request.status() == null && request.priority() == null)) {
       throw ApiException.badRequest("At least one of status or priority must be provided");
     }
@@ -79,7 +87,10 @@ public class PatchEntryService {
           calledAt, current.updatedAt(), current.clientInstance());
       Optional<Entry> updated = storage.updateEntryIfUnchanged(desired, current);
       if (updated.isPresent()) {
-        return response(updated.get(), waitlist, true);
+        Entry entry = updated.get();
+        webhooks.dispatchAfterCommit(new WebhookEvent(
+            entry.waitlistId(), entry.id(), entry.status().name(), clientInstance));
+        return response(entry, waitlist, true);
       }
       // A failed compare-and-set must never reuse validation against the stale row.
       current = findEntry(waitlistId, entryId);

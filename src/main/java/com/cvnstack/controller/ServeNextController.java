@@ -38,8 +38,7 @@ public class ServeNextController {
   public ResponseEntity<ServeNextResponse> serveNext(
       @RequestHeader(value = ClientInstanceHeader.NAME, required = false) String clientInstance,
       @PathVariable("id") String waitlistId) {
-    ClientInstanceHeader.require(clientInstance);
-    return service.serveNext(waitlistId)
+    return service.serveNext(waitlistId, ClientInstanceHeader.require(clientInstance))
         .map(ResponseEntity::ok)
         .orElseGet(() -> ResponseEntity.noContent().build());
   }

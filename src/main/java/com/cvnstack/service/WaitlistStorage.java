@@ -22,6 +22,15 @@ public interface WaitlistStorage {
   Waitlist saveWaitlist(Waitlist waitlist);
 
   /**
+   * Replaces the callback URL on an existing waitlist.
+   *
+   * @param id waitlist id
+   * @param url validated callback URL
+   * @return updated waitlist, or empty when missing
+   */
+  Optional<Waitlist> updateWebhookUrl(String id, String url);
+
+  /**
    * Finds a waitlist by id.
    *
    * @param id waitlist id
@@ -106,9 +115,9 @@ public interface WaitlistStorage {
    *
    * @param waitlistId owning waitlist id
    * @param entryId entry id
-   * @return true when exactly one matching entry was deleted, false otherwise
+   * @return deleted row, or empty if no matching entry existed
    */
-  boolean deleteEntry(String waitlistId, String entryId);
+  Optional<Entry> deleteEntry(String waitlistId, String entryId);
 
   /**
    * Counts entries currently {@code WAITING} on a waitlist.
