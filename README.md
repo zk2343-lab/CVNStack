@@ -375,6 +375,25 @@ that another request has already claimed. `StoreConsistencyTest` runs both store
 
 - `GET /health` → 200 `{"status":"UP"}`.
 
+### `POST /waitlists/{waitlistId}/webhooks` (issue #49)
+
+Register one HTTP or HTTPS callback with `POST /waitlists/{waitlistId}/webhooks`,
+the `X-Client-Instance` header, and a JSON body containing `url`. Registering
+again replaces the saved URL. After PostgreSQL commits a successful serve-next,
+changed PATCH, or DELETE, the worker POSTs `waitlistId`, `entryId`, `status`,
+and the initiating caller's `clientInstance`. A deletion uses `DELETED`.
+
+Delivery uses a five-second HTTP timeout and logs failures. The in-memory
+queue can drop events when full or when the process stops. Deliveries can
+arrive out of order and have no retry or deduplication protocol.
+
+The worker blocks loopback, private, and several other non-public address ranges by
+default and does not follow redirects. DNS can change between validation and
+connection. Before accepting registrations from untrusted callers, enforce
+outbound network controls that deny private, link-local, and metadata
+destinations at connection time. Keep
+`cvnstack.webhooks.allow-private-addresses` disabled in public deployments.
+
 ## Call order
 
 ### Correct walkthrough
@@ -404,25 +423,6 @@ that another request has already claimed. `StoreConsistencyTest` runs both store
 | Duplicate entry create as conflict | Entry creates are **not** idempotent |
 | Event broker + webhook worker | Excluded from the MVP. Iteration 2 adds best-effort delivery through an in-process webhook worker. |
 | Empty PATCH as `MALFORMED_REQUEST` | **400** `INVALID_REQUEST` |
-
-### Waitlist webhooks
-
-Register one HTTP or HTTPS callback with `POST /waitlists/{waitlistId}/webhooks`,
-the `X-Client-Instance` header, and a JSON body containing `url`. Registering
-again replaces the saved URL. After PostgreSQL commits a successful serve-next,
-changed PATCH, or DELETE, the worker POSTs `waitlistId`, `entryId`, `status`,
-and the initiating caller's `clientInstance`. A deletion uses `DELETED`.
-
-Delivery uses a five-second HTTP timeout and logs failures. The in-memory
-queue can drop events when full or when the process stops. Deliveries can
-arrive out of order and have no retry or deduplication protocol.
-
-The worker blocks loopback, private, and several other non-public address ranges by
-default and does not follow redirects. DNS can change between validation and
-connection. Before accepting registrations from untrusted callers, enforce
-outbound network controls that deny private, link-local, and metadata
-destinations at connection time. Keep
-`cvnstack.webhooks.allow-private-addresses` disabled in public deployments.
 
 ## Restaurant client (issue #41)
 
