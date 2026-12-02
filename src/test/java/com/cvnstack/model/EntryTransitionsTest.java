@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Checks allowed and rejected status transitions.
@@ -24,14 +26,14 @@ class EntryTransitionsTest {
     assertTrue(EntryTransitions.isAllowed(EntryStatus.CALLED, EntryStatus.CANCELLED));
   }
 
-  @Test
-  void rejectsIllegalTransitions() {
-    assertFalse(EntryTransitions.isAllowed(EntryStatus.WAITING, EntryStatus.SERVED));
-    assertFalse(EntryTransitions.isAllowed(EntryStatus.CALLED, EntryStatus.WAITING));
-    assertFalse(EntryTransitions.isAllowed(EntryStatus.SERVED, EntryStatus.WAITING));
-    assertFalse(EntryTransitions.isAllowed(EntryStatus.CANCELLED, EntryStatus.WAITING));
-    assertFalse(EntryTransitions.isAllowed(EntryStatus.SERVED, EntryStatus.CANCELLED));
-    assertFalse(EntryTransitions.isAllowed(EntryStatus.WAITING, EntryStatus.WAITING));
+  @ParameterizedTest
+  @CsvSource({
+      "WAITING,WAITING", "WAITING,SERVED", "CALLED,WAITING", "CALLED,CALLED",
+      "SERVED,WAITING", "SERVED,CALLED", "SERVED,SERVED", "SERVED,CANCELLED",
+      "CANCELLED,WAITING", "CANCELLED,CALLED", "CANCELLED,SERVED", "CANCELLED,CANCELLED"
+  })
+  void rejectsIllegalTransitions(EntryStatus from, EntryStatus to) {
+    assertFalse(EntryTransitions.isAllowed(from, to));
   }
 
   @Test

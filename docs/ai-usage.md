@@ -740,3 +740,19 @@ Git merges this file with the union driver, so two entries appended at the end b
 - **Verification.** Maven ran 284 tests with zero failures, errors, or skips, and Checkstyle reported zero violations.
 - **Tokens.** 4060431(Obtained from CodeX CLI token usage report)
 
+### Issue 48 — Equivalence partitions for current API endpoints
+
+- **Completed.** 2026-12-01
+- **Tool.** Codex
+- **Source.** https://openai.com/codex/
+- **Purpose.** Map equivalence partitions for seven waitlist endpoints to existing tests and extend coverage for the gaps.
+- **Prompt.**
+
+  > Implement issue #48 on a separate branch and leave the changes uncommitted.
+  > Map all seven API endpoints to executable equivalence-partition tests, reuse existing coverage including issue #47 where available, and add only cases that fill gaps.
+  > Document the partitions, boundaries, and expected behavior in `docs/equivalence-partitions.md`, and report contract mismatches without changing production code, schema, or dependencies.
+  > Run `mvn test` and `mvn checkstyle:check` on JDK 21 and record the results in the AI usage log.
+
+- **Files.** `README.md`, `docs/equivalence-partitions.md`, `docs/ai-usage.md`, `src/test/java/com/cvnstack/ClientInstanceRequests.java`, `src/test/java/com/cvnstack/controller/ClientInstanceControllerTest.java`, `src/test/java/com/cvnstack/controller/CreateEntryControllerTest.java`, `src/test/java/com/cvnstack/controller/CreateWaitlistControllerTest.java`, `src/test/java/com/cvnstack/controller/PatchEntryControllerTest.java`, `src/test/java/com/cvnstack/controller/ReadPathApiTest.java`, `src/test/java/com/cvnstack/model/EntryTransitionsTest.java`, `src/test/java/com/cvnstack/service/PatchEntryServiceTest.java`, `src/test/java/com/cvnstack/service/PostgresWaitlistStorageTest.java`, `src/test/java/com/cvnstack/service/StoreConsistencyTest.java`.
+- **Verification.** JDK 21 `mvn test` passed after cleaning stale generated output. All 347 tests ran, including the PostgreSQL and Redis Testcontainers tests, with zero failures, errors, or skips. `mvn checkstyle:check` passed with zero violations.
+- **Tokens.** 3,253,673(Obtained from Codex CLI token usage report)

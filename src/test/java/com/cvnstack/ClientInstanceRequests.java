@@ -26,6 +26,18 @@ public final class ClientInstanceRequests {
    * @return request with {@code X-Client-Instance}
    */
   public static RequestSpecification givenClient(int port) {
-    return given().port(port).header(HEADER, VALUE);
+    return givenClient(port, VALUE);
+  }
+
+  /**
+   * Starts a REST Assured request with an optional instance header.
+   *
+   * @param port local server port
+   * @param instance header value, or null to omit the header
+   * @return request specification
+   */
+  public static RequestSpecification givenClient(int port, String instance) {
+    RequestSpecification request = given().port(port);
+    return instance == null ? request : request.header(HEADER, instance);
   }
 }
