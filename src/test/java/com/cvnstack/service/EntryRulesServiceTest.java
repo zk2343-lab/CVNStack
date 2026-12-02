@@ -7,6 +7,7 @@ import com.cvnstack.error.ApiException;
 import com.cvnstack.error.ErrorCode;
 import com.cvnstack.model.Entry;
 import com.cvnstack.model.EntryStatus;
+import com.cvnstack.model.Waitlist;
 import java.time.Instant;
 import java.util.List;
 import java.util.OptionalInt;
@@ -37,7 +38,8 @@ class EntryRulesServiceTest {
 
     assertEquals(List.of(high, low), service.rankedWaiting(List.of(low, high)));
     assertEquals(OptionalInt.of(2), service.positionOf(low, List.of(low, high)));
-    assertEquals(OptionalInt.of(5), service.estimateMinutes(low, List.of(low, high), 5));
+    Waitlist waitlist = new Waitlist(low.waitlistId(), "Support", 10, 5);
+    assertEquals(OptionalInt.of(5), service.estimateMinutes(low, List.of(low, high), waitlist));
   }
 
   @Test

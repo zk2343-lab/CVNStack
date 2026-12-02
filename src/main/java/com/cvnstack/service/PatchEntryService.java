@@ -102,7 +102,7 @@ public class PatchEntryService {
     if (entry.status() == EntryStatus.WAITING) {
       position = rules.positionOf(entry, entries)
           .orElseThrow(() -> ApiException.notFound("Entry is no longer waiting"));
-      estimate = rules.estimateMinutes(entry, entries, waitlist.processingTimePerEntryMinutes())
+      estimate = rules.estimateMinutes(entry, entries, waitlist)
           .orElseThrow(() -> ApiException.notFound("Entry is no longer waiting"));
     }
     return new PatchEntryResponse(entry.waitlistId(), entry.id(), entry.status(), entry.priority(),

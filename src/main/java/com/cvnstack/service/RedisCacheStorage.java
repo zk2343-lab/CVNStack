@@ -82,7 +82,8 @@ public class RedisCacheStorage implements CacheStorage {
         'id', ARGV[1], 'waitlistId', ARGV[2], 'name', ARGV[3],
         'priority', ARGV[4], 'status', ARGV[5], 'insertedAt', ARGV[6],
         'calledAt', ARGV[7], 'updatedAt', ARGV[8],
-        'updatedAtMillis', ARGV[9], 'clientInstance', ARGV[10])
+        'updatedAtMillis', ARGV[9], 'clientInstance', ARGV[10],
+        'serviceDurationMillis', ARGV[11])
       redis.call('SADD', KEYS[2], KEYS[1])
       return 1
       """, Long.class);
@@ -193,7 +194,8 @@ public class RedisCacheStorage implements CacheStorage {
         entry.calledAt() == null ? "" : entry.calledAt().toString(),
         entry.updatedAt() == null ? "" : entry.updatedAt().toString(),
         Long.toString(updatedAtMillis(entry.updatedAt())),
-        entry.clientInstance());
+        entry.clientInstance(),
+        entry.serviceDurationMillis() == null ? "" : entry.serviceDurationMillis().toString());
   }
 
   @Override
@@ -206,6 +208,7 @@ public class RedisCacheStorage implements CacheStorage {
     String calledAt = (String) fields.get("calledAt");
     String updatedAt = (String) fields.get("updatedAt");
     String clientInstance = (String) fields.get("clientInstance");
+    String duration = (String) fields.get("serviceDurationMillis");
     if (clientInstance == null || clientInstance.isBlank()) {
       return Optional.empty();
     }
@@ -218,7 +221,7 @@ public class RedisCacheStorage implements CacheStorage {
         Instant.parse((String) fields.get("insertedAt")),
         calledAt == null || calledAt.isEmpty() ? null : Instant.parse(calledAt),
         updatedAt == null || updatedAt.isEmpty() ? null : Instant.parse(updatedAt),
-        clientInstance));
+        clientInstance, duration == null || duration.isEmpty() ? null : Long.valueOf(duration)));
   }
 
   @Override

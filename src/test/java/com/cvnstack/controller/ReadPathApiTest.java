@@ -13,7 +13,9 @@ import com.cvnstack.model.EntryStatus;
 import com.cvnstack.model.Waitlist;
 import com.cvnstack.service.CacheStorage;
 import com.cvnstack.service.WaitlistStorage;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,7 +25,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -47,6 +51,17 @@ import org.testcontainers.utility.DockerImageName;
 class ReadPathApiTest {
 
   private static final Instant T0 = Instant.parse("2026-01-01T00:00:00Z");
+  private static final Instant COMPLETED_AT = T0.plusSeconds(60);
+
+  /** Supplies a deterministic service completion timestamp. */
+  @TestConfiguration
+  static class CompletionClockConfiguration {
+
+    @Bean
+    Clock completionClock() {
+      return Clock.fixed(COMPLETED_AT, ZoneOffset.UTC);
+    }
+  }
 
   @Container
   private static final PostgreSQLContainer<?> POSTGRES =
@@ -117,6 +132,53 @@ class ReadPathApiTest {
   }
 
   @Test
+  void completionChangesEstimatesOnEveryWaitingResponseIncludingCachedEntries() {
+    Entry normal = addEntry("Alice", 1, T0);
+    addEntry("Bob", 5, T0.plusSeconds(1));
+    Entry waiting = addEntry("Carol", 3, T0);
+    Entry called = storage.callEntryIfWaiting(
+        waitlist.id(), waiting.id(), COMPLETED_AT.minusSeconds(40)).orElseThrow();
+    String entryPath = "/waitlists/{id}/entries/{entryId}";
+
+    givenClient(port).get(entryPath, waitlist.id(), normal.id())
+        .then().statusCode(200).body("estimatedWaitTimeMinutes", equalTo(5));
+    assertTrue(cache.findEntry(waitlist.id(), normal.id()).isPresent());
+
+    String completion = """
+        {"status":"SERVED"}
+        """;
+    for (int attempt = 0; attempt < 2; attempt++) {
+      givenClient(port).contentType("application/json").body(completion)
+          .patch(entryPath, waitlist.id(), called.id())
+          .then().statusCode(200).body("status", equalTo("SERVED"))
+          .body("position", nullValue()).body("estimatedWaitTimeMinutes", nullValue());
+    }
+    assertEquals(1, storage.findWaitlistById(waitlist.id()).orElseThrow().servedSampleCount());
+
+    givenClient(port).get(entryPath, waitlist.id(), normal.id())
+        .then().statusCode(200).body("position", equalTo(2))
+        .body("estimatedWaitTimeMinutes", equalTo(1));
+    givenClient(port).get("/waitlists/{id}", waitlist.id())
+        .then().statusCode(200).body("processingTimePerEntryMinutes", equalTo(5))
+        .body("entries[0].estimatedWaitTimeMinutes", equalTo(0))
+        .body("entries[1].estimatedWaitTimeMinutes", equalTo(1))
+        .body("entries[2].estimatedWaitTimeMinutes", nullValue());
+
+    String createdId = givenClient(port).contentType("application/json").body("""
+        {"name":"Dave"}
+        """).post("/waitlists/{id}/entries", waitlist.id())
+        .then().statusCode(200).body("position", equalTo(3))
+        .body("estimatedWaitTimeMinutes", equalTo(2))
+        .extract().path("entryId");
+    givenClient(port).contentType("application/json").body("""
+        {"priority":2}
+        """).patch(entryPath, waitlist.id(), createdId)
+        .then().statusCode(200).body("position", equalTo(2))
+        .body("estimatedWaitTimeMinutes", equalTo(1));
+  }
+
+  @Test
+
   void getWaitlistMissingReturns404() {
     givenClient(port)
         .when().get("/waitlists/{id}", UUID.randomUUID().toString())

@@ -64,7 +64,7 @@ public class CreateEntryService {
     List<Entry> ranked = rules.rankedWaiting(entries);
     int position = rules.positionOf(savedEntry, ranked).orElseThrow();
     int estimate = rules.estimateMinutes(
-        savedEntry, ranked, waitlist.processingTimePerEntryMinutes()).orElseThrow();
+        savedEntry, ranked, waitlist).orElseThrow();
     consistency.replaceCacheAfterCommit(
         waitlistId, savedEntry, ranked.stream().map(Entry::id).toList());
     return new EntryResponse(savedEntry.waitlistId(), savedEntry.id(), savedEntry.status(),

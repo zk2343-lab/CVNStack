@@ -50,6 +50,9 @@ public interface WaitlistStorage {
   /**
    * Updates an entry only if its persisted status and priority still match the observed row.
    *
+   * <p>A successful CALLED to SERVED transition records any valid duration and updates
+   * the owning waitlist statistics atomically.
+   *
    * @param updatedEntry desired entry values
    * @param expectedCurrent previously observed entry
    * @return persisted row with database timestamp, or empty on deletion or concurrent change

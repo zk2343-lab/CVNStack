@@ -6,6 +6,7 @@ import com.cvnstack.model.EntryStatus;
 import com.cvnstack.model.EntryTransitions;
 import com.cvnstack.model.WaitEstimate;
 import com.cvnstack.model.WaitingOrder;
+import com.cvnstack.model.Waitlist;
 import java.util.List;
 import java.util.OptionalInt;
 import org.springframework.stereotype.Service;
@@ -44,15 +45,15 @@ public class EntryRulesService {
    *
    * @param target entry to estimate
    * @param entries entries on the same waitlist
-   * @param processingTimePerEntryMinutes waitlist processing time
+   * @param waitlist source of completion history and configured fallback
    * @return minutes or empty when not waiting
    */
   public OptionalInt estimateMinutes(
       final Entry target,
       final List<Entry> entries,
-      final int processingTimePerEntryMinutes) {
+      final Waitlist waitlist) {
     return WaitEstimate.minutes(
-        WaitingOrder.entriesAhead(target, entries), processingTimePerEntryMinutes);
+        WaitingOrder.entriesAhead(target, entries), waitlist);
   }
 
   /**

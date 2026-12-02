@@ -64,7 +64,7 @@ public class WaitlistQueryService {
       if (entry.status() == EntryStatus.WAITING) {
         position = index + 1;
         estimatedWaitTimeMinutes = rules.estimateMinutes(
-            entry, entries, waitlist.processingTimePerEntryMinutes()).orElseThrow();
+            entry, entries, waitlist).orElseThrow();
       }
       responses.add(new EntryResponse(
           waitlistId, entry.id(), entry.status(), entry.priority(),

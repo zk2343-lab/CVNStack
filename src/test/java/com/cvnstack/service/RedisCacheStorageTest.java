@@ -194,6 +194,23 @@ class RedisCacheStorageTest {
   }
 
   @Test
+  void roundTripsServiceDurationAndReadsLegacyPayloads() {
+    Entry served = new Entry("e1", "wl-1", "Desktop", 1, EntryStatus.SERVED,
+        T0, T0.plusSeconds(1), T0.plusSeconds(41), "test-instance", 40_000L);
+    cache.putEntry(served);
+    assertEquals(Optional.of(served), cache.findEntry("wl-1", "e1"));
+
+    String key = prefix("wl-1") + "entry:"
+        + Base64.getUrlEncoder().withoutPadding()
+            .encodeToString("e1".getBytes(StandardCharsets.UTF_8));
+    redis.opsForHash().delete(key, "serviceDurationMillis");
+    Entry legacy = new Entry("e1", "wl-1", "Desktop", 1, EntryStatus.SERVED,
+        T0, T0.plusSeconds(1), T0.plusSeconds(41), "test-instance");
+    assertEquals(Optional.of(legacy), cache.findEntry("wl-1", "e1"));
+  }
+
+  @Test
+
   void readsLegacyPayloadWithoutWriteTime() {
     Entry original = entry("e1", "wl-1", 1, T0);
     cache.putEntry(original);

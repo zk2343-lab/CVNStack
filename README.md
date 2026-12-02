@@ -261,9 +261,22 @@ balancer. PostgreSQL and Redis stay on the VM. Commands are in
 
 - Priority is an integer **1–5**. **5 is most urgent.** Default is **1**.
 - Among `WAITING` entries, higher priority comes first, then earlier insertion time.
-- Position starts at **1**. Estimate is `entriesAhead * processingTimePerEntryMinutes`.
+- Position starts at **1**. `entriesAhead` counts only `WAITING` entries ranked ahead.
+  Responses that include `estimatedWaitTimeMinutes` report it in integer minutes.
+- With valid completion history, multiply entries ahead by the waitlist's cumulative
+  mean service duration and round up to whole minutes at the end. Four entries at
+  45 seconds each give 3 minutes, and two at 40 seconds give 2. With zero samples,
+  multiply entries ahead by the configured `processingTimePerEntryMinutes` fallback
+  (two at 5 minutes give 10). The first entry has an estimate of 0. Estimates above
+  2,147,483,647 are capped there.
 - Position and estimate are **null** unless the entry is `WAITING`.
 - Status: `WAITING` → `CALLED` → `SERVED`. `WAITING` or `CALLED` → `CANCELLED`. `SERVED` and `CANCELLED` are terminal.
+- A successful `CALLED` → `SERVED` transition measures whole elapsed milliseconds from
+  `calledAt` to completion and records the duration, total, and sample count atomically.
+  A missing or future call time allows completion without a sample.
+  Cancellations and repeated completions add no samples. History starts at zero after
+  migration, with no durations backfilled for existing served rows. Deleting a served
+  row keeps its recorded contribution.
 - Priority changes only while `WAITING` or `CALLED`.
 - Waitlist names are unique.
 
@@ -302,7 +315,7 @@ Routes that are not implemented return Spring's default 404, not the waitlist `N
 ### `POST /waitlists` (issue #4)
 
 - **Input:** JSON with waitlist `name`, `maxLength`, and `processingTimePerEntryMinutes`;
-  header `X-Client-Instance` required.
+  header `X-Client-Instance` required. The processing time is the configured fallback.
 - **Success:** 200 with the assigned waitlist id, settings, and `clientInstance`.
 - **Side effects:** Inserts the waitlist in PostgreSQL; may seed Redis structures.
 - **Errors:** 400 invalid fields; 409 name already exists.
@@ -312,7 +325,7 @@ Routes that are not implemented return Spring's default 404, not the waitlist `N
 - **Input:** path `id`; JSON with entry `name` and optional `priority` (1–5, default 1);
   header `X-Client-Instance` required.
 - **Success:** 200 with entry id, status `WAITING`, position, `estimatedWaitTimeMinutes`,
-  and `clientInstance`.
+  and `clientInstance`. The estimate follows the shared ranking and estimate rules.
 - **Side effects:** Inserts the entry; updates waiting order in Redis after PostgreSQL commit.
 - **Errors:** 404 unknown waitlist; 400 invalid fields; 422 capacity exceeded.
 - **Idempotency:** entry creates are **not** idempotent (see deviations).
@@ -322,7 +335,8 @@ Routes that are not implemented return Spring's default 404, not the waitlist `N
 - **Input:** path `id`. No body.
 - **Success:** 200 with waitlist settings, `clientInstance`, and `entries` in waiting
   order (higher priority first, then earlier insertion). Each entry includes
-  `clientInstance`. Non-waiting entries follow, with `position` and estimate null.
+  `clientInstance`. Waiting entries use the shared estimate rule. Non-waiting entries
+  follow, with `position` and estimate null.
 - **Side effects:** none. A repeated get does not change stored data.
 - **Errors:** 404 unknown waitlist; 400 invalid waitlist id.
 
@@ -335,8 +349,8 @@ Routes that are not implemented return Spring's default 404, not the waitlist `N
 - **Side effects:** a missing entry or rank key is rebuilt into Redis from PostgreSQL.
 - **Errors:** 404 waitlist or entry missing, or entry on another waitlist.
 - **Implementation:** `EntryQueryService` reads through `CacheConsistencyService`.
-  Position and estimate still come from the rebuilt waiting order, not a stale cache
-  written before the last committed mutation.
+  The waiting order gives the position. The shared estimate rule uses service history
+  read from PostgreSQL even when the entry is already cached.
 
 ### `POST /waitlists/{id}/serve-next` (issue #7)
 
@@ -360,8 +374,9 @@ that another request has already claimed. `StoreConsistencyTest` runs both store
 
 - **Input:** path ids; header `X-Client-Instance` required; JSON with optional
   `status` and/or `priority`. Empty body is 400 `INVALID_REQUEST`.
-- **Success:** 200 with updated entry, position/estimate when still waiting.
-- **Side effects:** status/priority persisted; rank rebuilt when waiting order changes.
+- **Success:** 200 with updated entry, position and the shared estimate when still waiting.
+- **Side effects:** Persists status and priority. `CALLED` → `SERVED` records a valid
+  sample under the shared rules above. Redis updates follow PostgreSQL commit.
 - **Errors:** 404 missing waitlist/entry; 400 `INVALID_STATE_TRANSITION` or `INVALID_REQUEST`.
 
 ### `DELETE /waitlists/{id}/entries/{entryId}` (issue #9)
@@ -400,7 +415,6 @@ that another request has already claimed. `StoreConsistencyTest` runs both store
 | Proposal idea | MVP behavior |
 | --- | --- |
 | Boolean `prioritized` on add | Integer priority **1–5** (default 1) |
-| Rolling / completion-history wait estimates | Fixed `entriesAhead * processingTimePerEntryMinutes` only |
 | Duplicate entry create as conflict | Entry creates are **not** idempotent |
 | Event broker + webhook worker | **No** event broker in this iteration |
 | Empty PATCH as `MALFORMED_REQUEST` | **400** `INVALID_REQUEST` |
@@ -423,11 +437,12 @@ ports are mocked. Container connections are set by `@DynamicPropertySource` in t
 mvn -Dtest=ReadPathApiTest test
 ```
 
-The tests cover ranks, wait estimates, non-waiting entries, priority and insertion order,
+The tests cover ranks, configured and history-based estimates, non-waiting entries,
 saved call timestamps, cache invalidation, repeated requests, and 400/404/204 responses.
-Setup creates records through `WaitlistStorage`; it does not test the create or add HTTP routes.
-Write-route cases remain with #4, #5, #8, and #9. Cache rebuild, failure recovery, lock
-use, and overlapping serve-next are in `StoreConsistencyTest` (issue #20).
+The history scenario uses PATCH to record a completion and checks estimates from GET,
+POST, and PATCH. `PostgresWaitlistStorageTest` covers migration, concurrent completions,
+rollback, and retained history after deletion. `StoreConsistencyTest` covers cache
+rebuild, failure recovery, lock use, and overlapping serve-next (issue #20).
 
 ```bash
 mvn -Dtest=StoreConsistencyTest test

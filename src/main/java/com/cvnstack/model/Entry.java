@@ -28,6 +28,7 @@ public final class Entry {
   private final Instant calledAt;
   private final Instant updatedAt;
   private final String clientInstance;
+  private final Long serviceDurationMillis;
 
   /**
    * Creates an entry value.
@@ -118,6 +119,36 @@ public final class Entry {
       final Instant calledAt,
       final Instant updatedAt,
       final String clientInstance) {
+    this(id, waitlistId, name, priority, status, insertedAt, calledAt, updatedAt, clientInstance,
+        null);
+  }
+
+  /**
+   * Creates an entry including its recorded service duration.
+   *
+   * @param id assigned entry identifier
+   * @param waitlistId owning waitlist identifier
+   * @param name entry display name
+   * @param priority urgency tier
+   * @param status current lifecycle status
+   * @param insertedAt business insertion time
+   * @param calledAt supplied call time, or null
+   * @param updatedAt database write time, or null before persistence
+   * @param clientInstance creating client instance id
+   * @param serviceDurationMillis valid completed service duration, or null
+   */
+  public Entry(
+      final String id,
+      final String waitlistId,
+      final String name,
+      final int priority,
+      final EntryStatus status,
+      final Instant insertedAt,
+      final Instant calledAt,
+      final Instant updatedAt,
+      final String clientInstance,
+      final Long serviceDurationMillis) {
+    this.serviceDurationMillis = serviceDurationMillis;
     this.id = Objects.requireNonNull(id, "id");
     this.waitlistId = Objects.requireNonNull(waitlistId, "waitlistId");
     this.name = Objects.requireNonNull(name, "name");
@@ -221,6 +252,15 @@ public final class Entry {
   }
 
   /**
+   * Returns the recorded duration of completed service, or null when unavailable.
+   *
+   * @return service duration in milliseconds
+   */
+  public Long serviceDurationMillis() {
+    return serviceDurationMillis;
+  }
+
+  /**
    * Returns a copy with a different status.
    *
    * @param newStatus replacement status
@@ -229,7 +269,7 @@ public final class Entry {
   public Entry withStatus(final EntryStatus newStatus) {
     return new Entry(
         id, waitlistId, name, priority, newStatus, insertedAt, calledAt, updatedAt,
-        clientInstance);
+        clientInstance, serviceDurationMillis);
   }
 
   /**
@@ -241,7 +281,7 @@ public final class Entry {
   public Entry withPriority(final int newPriority) {
     return new Entry(
         id, waitlistId, name, newPriority, status, insertedAt, calledAt, updatedAt,
-        clientInstance);
+        clientInstance, serviceDurationMillis);
   }
 
   @Override
@@ -260,12 +300,14 @@ public final class Entry {
         && insertedAt.equals(entry.insertedAt)
         && Objects.equals(calledAt, entry.calledAt)
         && Objects.equals(updatedAt, entry.updatedAt)
-        && clientInstance.equals(entry.clientInstance);
+        && clientInstance.equals(entry.clientInstance)
+        && Objects.equals(serviceDurationMillis, entry.serviceDurationMillis);
   }
 
   @Override
   public int hashCode() {
     return Objects.hash(
-        id, waitlistId, name, priority, status, insertedAt, calledAt, updatedAt, clientInstance);
+        id, waitlistId, name, priority, status, insertedAt, calledAt, updatedAt, clientInstance,
+        serviceDurationMillis);
   }
 }
