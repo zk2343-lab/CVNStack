@@ -242,6 +242,46 @@ jdbc:postgresql:///cvnstack?cloudSqlInstance=PROJECT:REGION:INSTANCE&socketFacto
 the password from Secret Manager. Memorystore still uses `REDIS_HOST` and
 `REDIS_PORT`.
 
+### Cloud component relationships
+
+The two restaurant clients are separate Cloud Run machines, but they share one
+waitlist service and one pair of managed stores. A browser opens a client page;
+the client then calls the service over HTTPS and sends `X-Client-Instance` so
+the service can attribute each row to the client copy that created it.
+
+```mermaid
+flowchart LR
+  Browser["Browser or laptop"] -->|HTTPS page| ClientA["Cloud Run: cvnstack-client-a<br/>Client A · us-central1"]
+  Browser -->|HTTPS page| ClientB["Cloud Run: cvnstack-client-b<br/>Client B · us-east1"]
+
+  ClientA -->|HTTPS JSON API<br/>X-Client-Instance: gcp-client-a| Service["Cloud Run: cvnstack-service<br/>Waitlist API · us-central1"]
+  ClientB -->|HTTPS JSON API<br/>X-Client-Instance: gcp-client-b| Service
+
+  Service -->|reads DB password| Secret["Secret Manager: cvnstack-db-password"]
+  Service -->|private IP access| Connector["Serverless VPC Access<br/>cvnstack-connector"]
+
+  Connector --> VPC["VPC: cvnstack"]
+  VPC --> Postgres["Cloud SQL PostgreSQL 16<br/>cvnstack-pg"]
+  VPC --> Redis["Memorystore Redis 7.2<br/>cvnstack-redis"]
+
+  Build["Local Maven and Docker build"] -.->|push image| Registry["Artifact Registry<br/>cvnstack"]
+  Registry -.->|deploy| ClientA
+  Registry -.->|deploy| ClientB
+  Registry -.->|deploy| Service
+```
+
+| GCP resource | Name and location | How CVNStack uses it | Main relationship |
+| --- | --- | --- | --- |
+| Cloud Run | `cvnstack-client-a`, `us-central1` | Public host-stand page for Client A. | Browser -> Client A -> `cvnstack-service` |
+| Cloud Run | `cvnstack-client-b`, `us-east1` | Public host-stand page for Client B. | Browser -> Client B -> `cvnstack-service` |
+| Cloud Run | `cvnstack-service`, `us-central1` | Public waitlist API used by both clients. | Both clients -> service |
+| Secret Manager | `cvnstack-db-password` | Supplies the database password to the service. | Service reads secret |
+| Serverless VPC Access | `cvnstack-connector`, `us-central1` | Gives Cloud Run a private route into the VPC. | Service -> connector -> VPC |
+| VPC | `cvnstack` | Private network for the managed stores. | Connector, Cloud SQL, and Memorystore |
+| Cloud SQL | `cvnstack-pg`, PostgreSQL 16 | Source of truth for waitlists and entries. | Service -> VPC -> PostgreSQL |
+| Memorystore | `cvnstack-redis`, Redis 7.2 | Waiting order, entry cache, and serve-next lock. | Service -> VPC -> Redis |
+| Artifact Registry | `cvnstack`, `us-central1` | Stores the service and mocked-client container images. | Build -> registry -> Cloud Run |
+
 The live managed deployment (Cloud Run + Cloud SQL PostgreSQL 16 + Memorystore
 Redis 7.2 + Secret Manager + Serverless VPC Access) is hosted at
 `https://cvnstack-service-xgl4tzechq-uc.a.run.app`. Setup details, deployment
@@ -447,7 +487,16 @@ destinations at connection time. Keep
 
 ## Restaurant client (issue #41)
 
-`mocked_client/` is a separate host-stand application. It calls this service over HTTP and is not a page inside the waitlist process. Build, the local port script, and the mode that boots the stand against the hosted service are in [mocked_client/README.md](mocked_client/README.md). The two-machine checklist is [docs/e2e-checklist.md](docs/e2e-checklist.md).
+`mocked_client/` is a separate host-stand application. It calls this service over HTTP and is not a page inside the waitlist process. Build, the local port script, and the mode that boots the stand against the hosted service are in [mocked_client/README.md](mocked_client/README.md). The client points at any origin with `--base-url`, `--mode`, or `UPSTREAM_URL`. Its README also explains how this service tells copies apart through `X-Client-Instance`. The two-machine checklist is [docs/e2e-checklist.md](docs/e2e-checklist.md).
+
+Two copies of the client run on Cloud Run, one in each region, so the demo can show two separate instances at once. Each page names the copy it is in its colored band. Both call the waitlist service above.
+
+| Copy | Region | Instance id | URL |
+| --- | --- | --- | --- |
+| Client A | us-central1 | `gcp-client-a` | <https://cvnstack-client-a-xgl4tzechq-uc.a.run.app> |
+| Client B | us-east1 | `gcp-client-b` | <https://cvnstack-client-b-xgl4tzechq-ue.a.run.app> |
+
+Demo: open both pages. On A, open a room and copy the book id under the room name. On B, paste that id into "Join an open room" and add a party. Refresh A. Each party is tagged with the copy that added it. Open a separate room on B to show the two copies working independently. The repeatable deploy script is `mocked_client/scripts/deploy-gcp.sh`.
 
 ## AI-assisted work
 

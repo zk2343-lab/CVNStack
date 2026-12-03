@@ -100,6 +100,29 @@ class RestaurantServerTest {
   }
 
   @Test
+  void sessionNamesThisCopyAndLockedUpstreamRefusesToSwitch() throws Exception {
+    server.close();
+    WaitlistClient client = new WaitlistClient(URI.create(upstream.baseUrl()), "gcp-client-a");
+    StandSettings settings = new StandSettings(
+        "Client A", "GCP us-central1", "127.0.0.1", true, "gcp-client-a", null);
+    server = new RestaurantServer(client, UpstreamSelector.CLOUD_MODE, 0, false,
+        new StandBookStore(bookDirectory), settings);
+    server.start();
+    String session = send("GET", "/api/session", null).body();
+    assertTrue(session.contains("\"label\":\"Client A\""));
+    assertTrue(session.contains("\"location\":\"GCP us-central1\""));
+    assertTrue(session.contains("\"upstreamLocked\":true"));
+    assertEquals(403, send("POST", "/api/upstream", "{\"mode\":\"local\"}").statusCode());
+  }
+
+  @Test
+  void proxyOnlyReachesTheWaitlistApi() throws Exception {
+    assertEquals(400, send("GET", "/api/proxy/debug/stores", null).statusCode());
+    assertEquals(400, send("GET", "/api/proxy/waitlists/../debug/stores", null).statusCode());
+    assertEquals(200, send("GET", "/api/proxy/health", null).statusCode());
+  }
+
+  @Test
   void unreachableUpstreamReturns502() throws Exception {
     upstream.close();
     HttpResponse<String> health = send("GET", "/api/proxy/health", null);

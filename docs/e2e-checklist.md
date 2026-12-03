@@ -8,16 +8,13 @@ id and sends that same id on every call. The service stores it on the waitlist
 or entry the machine created and returns it as `clientInstance` on reads.
 Later calls still send the header and do not replace the stored creator.
 
-The client in this repo always sends the header. A service build from before
-that header support still accepts the restaurant calls and omits
-`clientInstance`. The hosted URL below was in that state on 2026-11-25:
-`GET /health` returned 200 `{"status":"UP"}`, and create/add/serve-next/patch
-succeeded without echoing `clientInstance`.
+The client in this repo always sends the header, and the Cloud Run service below
+stores it. Reads return it as `clientInstance` on each waitlist and entry.
 
 Hosted origin:
 
 ```text
-http://waitlist-management-service-5khm3u4xr0cvdjxqkvcf52uv.34-70-77-140.sslip.io
+https://cvnstack-service-xgl4tzechq-uc.a.run.app
 ```
 
 Health: `GET /health` → 200 `{"status":"UP"}`.
@@ -83,18 +80,33 @@ mocked_client/scripts/run-gcp.sh
    refresh. The board lists three parties.
 5. On machine A, seat next. The called party is Rush table. Mark it served.
 6. Cancel the parties that are still waiting.
-7. When `clientInstance` is present, Rush table and Walk-in show machine A's
-   id and Window shows machine B's id. A missing column value means this
-   deployment is not storing the header yet. The pages still show two
-   different instance ids, and every mutating call from each page sent that
-   page's id.
+7. Rush table and Walk-in carry the tag for machine A's id and Window carries
+   the tag for machine B's id. Each page also shows its own id in the colored
+   band at the top.
 
 Direct hosted run of the same HTTP script, without the host stand:
 
 ```bash
-BASE_URL=http://waitlist-management-service-5khm3u4xr0cvdjxqkvcf52uv.34-70-77-140.sslip.io \
+BASE_URL=https://cvnstack-service-xgl4tzechq-uc.a.run.app \
   mocked_client/scripts/call-local-port.sh
 ```
 
 A second run with the same waitlist name returns 409 `CONFLICT`. The script
 puts the epoch in the name so a repeat still creates a list.
+
+## Two deployed copies on Cloud Run
+
+| Copy | URL | Instance id |
+| --- | --- | --- |
+| Client A (us-central1) | <https://cvnstack-client-a-xgl4tzechq-uc.a.run.app> | `gcp-client-a` |
+| Client B (us-east1) | <https://cvnstack-client-b-xgl4tzechq-ue.a.run.app> | `gcp-client-b` |
+
+1. Open both pages. The colored bands read `CLIENT A` and `CLIENT B` with their
+   instance ids, and each shows the Cloud Run service as its service.
+2. On A, open a room and add `Walk-in`. Copy the book id under the room name.
+3. On B, paste the id into "Join an open room" and add `Window` with the hold box on.
+4. Refresh A. Window is first. Window is tagged `From gcp-client-b`, and Walk-in is
+   tagged `This client`. On B the tags are the other way round.
+5. The room heading on B reads `Opened by gcp-client-a (another client)`.
+6. On B, open a different room. A does not list it, so the two copies can also work
+   on separate waitlists.

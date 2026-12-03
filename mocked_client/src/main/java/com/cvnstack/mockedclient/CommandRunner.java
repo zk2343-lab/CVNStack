@@ -27,11 +27,15 @@ public final class CommandRunner {
       return 0;
     }
     validate(options);
-    String instanceId = new InstanceIdStore().loadOrCreate(options.instanceFile());
-    URI baseUri = new UpstreamSelector().select(options.mode(), options.baseUrl());
+    StandSettings settings =
+        StandSettings.resolve(options, System.getenv(), StandSettings.machineName());
+    String instanceId = settings.instanceId() != null
+        ? settings.instanceId()
+        : new InstanceIdStore().loadOrCreate(options.instanceFile());
+    URI baseUri = new UpstreamSelector().select(options.mode(), settings.baseUrl());
     WaitlistClient client = new WaitlistClient(baseUri, instanceId);
     return switch (options.command()) {
-      case "serve" -> serve(options, client, out);
+      case "serve" -> serve(options, settings, client, out);
       case "health" -> print(client.health(), out);
       case "create-waitlist" -> print(createWaitlist(options, client), out);
       case "check-in" -> print(checkIn(options, client), out);
@@ -66,12 +70,16 @@ public final class CommandRunner {
     }
   }
 
-  private int serve(ClientOptions options, WaitlistClient client, PrintStream out)
+  private int serve(
+      ClientOptions options, StandSettings settings, WaitlistClient client, PrintStream out)
       throws IOException {
     RestaurantServer server = new RestaurantServer(client, options.mode(),
-        options.listenPort(), true, new StandBookStore(StandBookStore.defaultDirectory()));
+        options.listenPort(), true, new StandBookStore(StandBookStore.defaultDirectory()),
+        settings);
     server.start();
-    out.println("Restaurant client http://127.0.0.1:" + server.port());
+    out.println("Restaurant client http://" + settings.host() + ":" + server.port());
+    out.println("Label " + settings.label()
+        + (settings.location().isEmpty() ? "" : " (" + settings.location() + ")"));
     out.println("Upstream " + client.baseUri());
     out.println("Instance " + client.instanceId());
     try {

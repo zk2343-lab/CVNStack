@@ -8,6 +8,12 @@
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
+  <aside id="identity" class="identity" aria-label="Which copy of the client this is">
+    <strong id="identityLabel" class="identity-label">…</strong>
+    <span id="identityWhere" class="identity-where">…</span>
+    <span class="identity-id">Instance id <code id="identityId">…</code></span>
+    <span class="identity-id">Service <code id="identityUpstream">…</code></span>
+  </aside>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -90,6 +96,8 @@
         <div class="overview-title">
           <p class="kicker">Now serving</p>
           <h2 id="bookName">Tonight</h2>
+          <p id="bookOwner" class="quiet small"></p>
+          <p class="quiet small">Book id <code id="bookId">—</code></p>
         </div>
         <div class="stats" aria-label="Tonight's book">
           <div class="stat">
@@ -180,6 +188,7 @@
       <details class="service">
         <summary>Service connection</summary>
         <dl>
+          <dt>This client</dt><dd id="serviceLabel">…</dd>
           <dt>Service</dt><dd id="mode">…</dd>
           <dt>Instance</dt><dd><code id="instance">…</code></dd>
           <dt>Upstream</dt><dd><code id="upstream">…</code></dd>

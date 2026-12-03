@@ -11,7 +11,9 @@ const state = {
   entries: [],
   rooms: [],
   bookName: "",
-  partySize: 2
+  partySize: 2,
+  instanceId: "",
+  bookOwner: ""
 };
 
 function roomsKey(mode) {
@@ -190,8 +192,45 @@ async function boot() {
   }
 }
 
+function shortId(id) {
+  if (!id) {
+    return "";
+  }
+  return /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id) ? id.slice(0, 8) : id;
+}
+
+function tagHue(text) {
+  let hash = 0;
+  for (const char of text) {
+    hash = (hash * 31 + char.charCodeAt(0)) % 360;
+  }
+  return (hash * 137) % 360;
+}
+
+function paintIdentity(session) {
+  const label = session.label || "client";
+  document.documentElement.style.setProperty("--tag", "hsl(" + tagHue(label) + " 55% 32%)");
+  document.title = label + " · Host stand";
+  $("identityLabel").textContent = label;
+  $("identityWhere").textContent = session.location || "running on this machine";
+  $("identityId").textContent = session.instanceId;
+  $("identityUpstream").textContent = session.baseUrl.replace(/^https?:\/\//, "");
+  $("serviceLabel").textContent = label + (session.location ? " · " + session.location : "");
+}
+
+function ownerText(owner) {
+  if (!owner) {
+    return "";
+  }
+  const own = owner === state.instanceId;
+  return "Opened by " + shortId(owner) + (own ? " (this client)" : " (another client)");
+}
+
 function paintSession(session) {
   state.mode = session.mode;
+  state.instanceId = session.instanceId;
+  paintIdentity(session);
+  $("useLocal").parentElement.hidden = Boolean(session.upstreamLocked);
   $("mode").textContent = serviceLabel(session.mode);
   $("instance").textContent = session.instanceId;
   $("upstream").textContent = session.baseUrl;
@@ -498,6 +537,9 @@ async function refresh() {
     return;
   }
   state.entries = result.json.entries || [];
+  state.bookOwner = result.json.clientInstance || "";
+  $("bookOwner").textContent = ownerText(state.bookOwner);
+  $("bookId").textContent = state.waitlistId;
   rememberBook(result.json.name);
   const called = state.entries.find((entry) => entry.status === "CALLED");
   if (called) {
@@ -627,6 +669,14 @@ function ticket(entry, showQuote) {
   }
   meta.textContent = bits.join(" · ") || quoteText(entry);
   copy.append(title, meta);
+  if (entry.clientInstance) {
+    const origin = document.createElement("span");
+    const own = entry.clientInstance === state.instanceId;
+    origin.className = "origin" + (own ? " mine" : "");
+    origin.textContent = (own ? "This client" : "From " + shortId(entry.clientInstance));
+    origin.title = "X-Client-Instance " + entry.clientInstance;
+    copy.append(origin);
+  }
   card.append(avatar, copy);
   if (showQuote) {
     const quote = document.createElement("div");

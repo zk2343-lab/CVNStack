@@ -45,7 +45,8 @@ public final class MockedClientMain {
    */
   public static void printUsage(PrintStream out) {
     out.println("Restaurant host stand for the waitlist service.");
-    out.println("serve [--mode local|gcp] [--base-url URL] [--port 8090]");
+    out.println("serve [--mode local|gcp] [--base-url URL] [--port 8090] [--host 127.0.0.1]");
+    out.println("  [--label NAME] [--location TEXT] [--instance-id ID] [--lock-upstream true]");
     out.println("health | create-waitlist | check-in | position | serve-next");
     out.println("served | cancelled");
     out.println("create-waitlist --name NAME --max-length N --minutes N");
@@ -55,5 +56,7 @@ public final class MockedClientMain {
     out.println("served|cancelled --waitlist ID --entry ID");
     out.println("local uses http://localhost:8080. gcp uses the hosted service.");
     out.println("Instance id file: ~/.cvnstack/mocked-client-instance");
+    out.println("Env fallbacks: CLIENT_LABEL CLIENT_LOCATION CLIENT_INSTANCE_ID BIND_HOST");
+    out.println("  UPSTREAM_URL LOCK_UPSTREAM");
   }
 }

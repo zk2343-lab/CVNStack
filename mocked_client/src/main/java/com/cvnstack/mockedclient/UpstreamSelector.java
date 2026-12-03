@@ -16,7 +16,7 @@ public final class UpstreamSelector {
   public static final String LOCAL_BASE = "http://localhost:8080";
 
   public static final String CLOUD_BASE =
-      "http://waitlist-management-service-5khm3u4xr0cvdjxqkvcf52uv.34-70-77-140.sslip.io";
+      "https://cvnstack-service-xgl4tzechq-uc.a.run.app";
 
   /**
    * Resolves an upstream origin.
