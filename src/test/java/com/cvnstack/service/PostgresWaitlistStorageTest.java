@@ -26,6 +26,8 @@ import java.util.concurrent.TimeUnit;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
@@ -400,14 +402,16 @@ class PostgresWaitlistStorageTest {
     assertTrue(storage.updateEntryIfUnchanged(served, served).isEmpty());
   }
 
-  @Test
-  void deleteAndFindAreScopedToWaitlist() {
+  @ParameterizedTest
+  @EnumSource(EntryStatus.class)
+  void deleteAndFindAreScopedToWaitlist(EntryStatus status) {
     Waitlist waitlist = storage.saveWaitlist(waitlist(3));
-    Entry stored = storage.saveEntry(entry(waitlist.id(), EntryStatus.WAITING));
-    String otherId = UUID.randomUUID().toString();
+    Entry stored = storage.saveEntry(entry(waitlist.id(), status));
+    String otherId = storage.saveWaitlist(waitlist(3)).id();
     assertTrue(storage.findEntry(otherId, stored.id()).isEmpty());
     assertTrue(storage.deleteEntry(otherId, stored.id()).isEmpty());
     assertEquals(stored, storage.deleteEntry(waitlist.id(), stored.id()).orElseThrow());
+    assertTrue(storage.findEntry(waitlist.id(), stored.id()).isEmpty());
     assertTrue(storage.deleteEntry(waitlist.id(), stored.id()).isEmpty());
   }
 
@@ -442,6 +446,7 @@ class PostgresWaitlistStorageTest {
     ApiException full = assertThrows(ApiException.class, () ->
         storage.insertEntryIfCapacityAvailable(entry(waitlist.id(), EntryStatus.WAITING)));
     assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, full.status());
+    assertEquals(ErrorCode.CAPACITY_EXCEEDED, full.errorCode());
     assertEquals(4, storage.findEntriesByWaitlistId(waitlist.id()).size());
     ApiException missing = assertThrows(ApiException.class, () ->
         storage.insertEntryIfCapacityAvailable(entry(UUID.randomUUID().toString(),

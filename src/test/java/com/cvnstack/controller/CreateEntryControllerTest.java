@@ -60,6 +60,8 @@ class CreateEntryControllerTest {
   @ParameterizedTest
   @CsvSource(delimiter = '|', value = {"{\"name\":\"Alice\",\"priority\":3}|3",
       "{\"name\":\"Alice\",\"priority\":4}|4", "{\"name\":\"Alice\"}|1",
+      "{\"name\":\"Alice\",\"priority\":1}|1", "{\"name\":\"Alice\",\"priority\":2}|2",
+      "{\"name\":\"Alice\",\"priority\":5}|5", "{\"name\":\"Alice\",\"priority\":null}|1",
       "{\"name\":\"Alice\",\"priority\":\"4\"}|4"})
   void createsEntryWithGeneratedIdAndWaitingInformation(String body, int priority) {
     existingWaitlist();
@@ -102,6 +104,7 @@ class CreateEntryControllerTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"{}", "{\"name\":null}", "{\"name\":\" \"}",
+      "{\"name\":\"\"}", "{\"priority\":1}", "{\"name\":\"Alice\",\"priority\":-1}",
       "{\"name\":\"Alice\",\"priority\":0}", "{\"name\":\"Alice\",\"priority\":6}"})
   void invalidFieldsReturn400WithoutStorageAccess(String body) {
     givenClient(port).contentType("application/json").body(body)

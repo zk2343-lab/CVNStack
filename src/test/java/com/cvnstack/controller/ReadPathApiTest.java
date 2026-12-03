@@ -1,6 +1,7 @@
 package com.cvnstack.controller;
 
 import static com.cvnstack.ClientInstanceRequests.givenClient;
+import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -116,7 +117,7 @@ class ReadPathApiTest {
     Entry called = addEntry("Carol", 3, T0.plusSeconds(2));
     storage.callEntryIfWaiting(waitlist.id(), called.id(), Instant.now());
 
-    givenClient(port)
+    given().port(port)
         .when().get("/waitlists/{id}", waitlist.id())
         .then().statusCode(200)
         .body("id", equalTo(waitlist.id()))
@@ -128,7 +129,8 @@ class ReadPathApiTest {
         .body("entries[1].position", equalTo(2))
         .body("entries[2].entryId", equalTo(called.id()))
         .body("entries[2].status", equalTo("CALLED"))
-        .body("entries[2].position", nullValue());
+        .body("entries[2].position", nullValue())
+        .body("entries[2].estimatedWaitTimeMinutes", nullValue());
   }
 
   @Test
@@ -180,7 +182,7 @@ class ReadPathApiTest {
   @Test
 
   void getWaitlistMissingReturns404() {
-    givenClient(port)
+    given().port(port)
         .when().get("/waitlists/{id}", UUID.randomUUID().toString())
         .then().statusCode(404)
         .body("error", equalTo("NOT_FOUND"))
@@ -189,7 +191,7 @@ class ReadPathApiTest {
 
   @Test
   void getWaitlistInvalidIdReturns400() {
-    givenClient(port)
+    given().port(port)
         .when().get("/waitlists/{id}", "invalid-id")
         .then().statusCode(400)
         .body("error", equalTo("INVALID_REQUEST"));
@@ -201,7 +203,7 @@ class ReadPathApiTest {
     Entry normal = addEntry("Desktop", Entry.DEFAULT_PRIORITY, T0);
     Entry urgent = addEntry("ROBOT", 5, T0.plusSeconds(1));
 
-    String firstResponse = givenClient(port)
+    String firstResponse = given().port(port)
         .when().get("/waitlists/{id}/entries/{entryId}", waitlist.id(), normal.id())
         .then().statusCode(200)
         .body("waitlistId", equalTo(waitlist.id()))
@@ -212,17 +214,25 @@ class ReadPathApiTest {
         .body("estimatedWaitTimeMinutes", equalTo(5))
         .extract().asString();
 
-    givenClient(port)
+    given().port(port)
         .when().get("/waitlists/{id}/entries/{entryId}", waitlist.id(), normal.id())
         .then().statusCode(200)
         .body(equalTo(firstResponse));
 
-    givenClient(port)
+    given().port(port)
         .when().get("/waitlists/{id}/entries/{entryId}", waitlist.id(), urgent.id())
         .then().statusCode(200)
         .body("entryId", equalTo(urgent.id()))
         .body("position", equalTo(1))
         .body("estimatedWaitTimeMinutes", equalTo(0));
+
+    addEntry("Another urgent entry", 5, T0.plusSeconds(2));
+    cache.invalidateWaitlist(waitlist.id());
+    given().port(port)
+        .when().get("/waitlists/{id}/entries/{entryId}", waitlist.id(), normal.id())
+        .then().statusCode(200)
+        .body("position", equalTo(3))
+        .body("estimatedWaitTimeMinutes", equalTo(10));
 
     assertEquals(Optional.of(normal), storage.findEntry(waitlist.id(), normal.id()));
     assertEquals(Optional.of(urgent), storage.findEntry(waitlist.id(), urgent.id()));
@@ -235,7 +245,7 @@ class ReadPathApiTest {
         UUID.randomUUID().toString(), waitlist.id(), "Desktop", 1, status,
         T0, T0.plusSeconds(60)));
 
-    givenClient(port)
+    given().port(port)
         .when().get("/waitlists/{id}/entries/{entryId}", waitlist.id(), entry.id())
         .then().statusCode(200)
         .body("status", equalTo(status.name()))
@@ -247,7 +257,7 @@ class ReadPathApiTest {
 
   @Test
   void getMissingWaitlist() {
-    givenClient(port)
+    given().port(port)
         .when().get("/waitlists/{id}/entries/{entryId}",
             UUID.randomUUID().toString(), UUID.randomUUID().toString())
         .then().statusCode(404)
@@ -256,7 +266,7 @@ class ReadPathApiTest {
 
   @Test
   void getMissingEntry() {
-    givenClient(port)
+    given().port(port)
         .when().get("/waitlists/{id}/entries/{entryId}",
             waitlist.id(), UUID.randomUUID().toString())
         .then().statusCode(404)
@@ -269,7 +279,7 @@ class ReadPathApiTest {
     Waitlist other = storage.saveWaitlist(new Waitlist(
         UUID.randomUUID().toString(), "Other", 10, 5));
 
-    givenClient(port)
+    given().port(port)
         .when().get("/waitlists/{id}/entries/{entryId}", other.id(), entry.id())
         .then().statusCode(404)
         .body("error", equalTo("NOT_FOUND"));
@@ -279,13 +289,13 @@ class ReadPathApiTest {
 
   @Test
   void getEntryWithInvalidIds() {
-    givenClient(port)
+    given().port(port)
         .when().get("/waitlists/{id}/entries/{entryId}",
             "invalid-id", UUID.randomUUID().toString())
         .then().statusCode(400)
         .body("error", equalTo("INVALID_REQUEST"));
 
-    givenClient(port)
+    given().port(port)
         .when().get("/waitlists/{id}/entries/{entryId}", waitlist.id(), "invalid-id")
         .then().statusCode(400)
         .body("error", equalTo("INVALID_REQUEST"));
@@ -322,7 +332,7 @@ class ReadPathApiTest {
         cache.findEntry(waitlist.id(), urgent.id()).orElseThrow().status());
     assertEquals(Optional.of(normal), cache.findEntry(waitlist.id(), normal.id()));
 
-    givenClient(port)
+    given().port(port)
         .when().get("/waitlists/{id}/entries/{entryId}", waitlist.id(), normal.id())
         .then().statusCode(200)
         .body("position", equalTo(1))

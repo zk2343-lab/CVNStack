@@ -23,6 +23,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -149,14 +150,19 @@ class PatchEntryServiceTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"status", "priority", "both"})
-  void repeatedValuesNeverWrite(String field) {
+  @CsvSource({
+      "WAITING,status", "WAITING,priority", "WAITING,both",
+      "CALLED,both", "SERVED,both", "CANCELLED,both"
+  })
+  void repeatedValuesNeverWrite(EntryStatus status, String field) {
+    current = entry(status, 1, null);
+    when(storage.findEntry("wl", "e")).thenReturn(Optional.of(current));
     when(storage.findEntriesByWaitlistId("wl")).thenReturn(List.of(current));
     var response = service.patchEntry("wl", "e", "caller", new PatchEntryRequest(
-        field.equals("priority") ? null : EntryStatus.WAITING,
+        field.equals("priority") ? null : status,
         field.equals("status") ? null : 1));
     assertEquals(updated, response.updatedAt());
-    assertEquals(1, response.position());
+    assertEquals(status == EntryStatus.WAITING ? Integer.valueOf(1) : null, response.position());
     verify(storage, never()).updateEntryIfUnchanged(any(), any());
   }
 

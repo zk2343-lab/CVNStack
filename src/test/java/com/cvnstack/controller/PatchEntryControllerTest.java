@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -57,7 +58,7 @@ class PatchEntryControllerTest {
           desired.priority(), desired.status(), desired.insertedAt(), desired.calledAt(),
           timestamp.plusSeconds(20)));
     });
-    when(storage.findEntriesByWaitlistId("wl")).thenReturn(List.of(current.withPriority(5)));
+    when(storage.findEntriesByWaitlistId("wl")).thenReturn(List.of(current));
   }
 
   @AfterEach
@@ -66,11 +67,12 @@ class PatchEntryControllerTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"5", "\"5\""})
+  @ValueSource(strings = {"2", "4", "5", "\"5\""})
   void priorityOnlyReturnsDerivedRankingAndStoredTimestamp(String priority) {
+    int expectedPriority = Integer.parseInt(priority.replace("\"", ""));
     givenClient(port).contentType("application/json").body("{\"priority\":" + priority + "}")
         .patch("/waitlists/wl/entries/e").then().statusCode(200)
-        .body("priority", equalTo(5)).body("status", equalTo("WAITING"))
+        .body("priority", equalTo(expectedPriority)).body("status", equalTo("WAITING"))
         .body("updatedAt", equalTo(timestamp.plusSeconds(20).toString()))
         .body("position", equalTo(1)).body("estimatedWaitTimeMinutes", equalTo(0))
         .body("clientInstance", equalTo("test-instance"))
@@ -78,12 +80,12 @@ class PatchEntryControllerTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"{\"status\":\"CALLED\"}",
-      "{\"status\":\"CALLED\",\"priority\":5}"})
-  void statusAndBothReturnNullWaitingInformation(String body) {
+  @CsvSource(delimiter = '|', value = {"{\"status\":\"CALLED\"}|1",
+      "{\"status\":\"CALLED\",\"priority\":null}|1", "{\"status\":\"CALLED\",\"priority\":5}|5"})
+  void statusAndBothReturnNullWaitingInformation(String body, int priority) {
     givenClient(port).contentType("application/json").body(body)
         .patch("/waitlists/wl/entries/e").then().statusCode(200)
-        .body("status", equalTo("CALLED"))
+        .body("status", equalTo("CALLED")).body("priority", equalTo(priority))
         .body("position", nullValue()).body("estimatedWaitTimeMinutes", nullValue());
   }
 
@@ -96,12 +98,22 @@ class PatchEntryControllerTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "{}", "null", "{\"status\":null,\"priority\":null}",
-      "{\"priority\":0}", "{\"priority\":6}", "{\"status\":\"UNKNOWN\"}"})
-  void invalidRequestsReturn400WithoutMutation(String body) {
-    givenClient(port).contentType("application/json").body(body)
+  @CsvSource(delimiter = '|', value = {
+      "''|false", "{}|true", "null|false", "{\"status\":null,\"priority\":null}|true",
+      "{\"priority\":-1}|true", "{\"priority\":0}|true", "{\"priority\":6}|true", "{|false",
+      "{\"status\":\"QUEUED\"}|false", "{\"priority\":\"abc\"}|false",
+      "{\"status\":\"CALLED\",\"priority\":6}|true",
+      "{\"status\":\"QUEUED\",\"priority\":2}|false"
+  })
+  void invalidRequestsReturn400WithoutMutation(String body, boolean applicationError) {
+    var response = givenClient(port).contentType("application/json").body(body)
         .patch("/waitlists/wl/entries/e").then().statusCode(400);
-    verify(storage, never()).updateEntryIfUnchanged(any(), any());
+    if (applicationError) {
+      response.body("error", equalTo("INVALID_REQUEST"));
+    } else {
+      response.body("path", equalTo("/waitlists/wl/entries/e"));
+    }
+    verifyNoInteractions(storage, cache);
   }
 
   @Test
@@ -117,7 +129,8 @@ class PatchEntryControllerTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"{\"status\":\"WAITING\"}", "{\"priority\":1}"})
+  @ValueSource(strings = {"{\"status\":\"WAITING\"}", "{\"priority\":1}",
+      "{\"status\":null,\"priority\":1}", "{\"status\":\"WAITING\",\"priority\":1}"})
   void repeatedValueReturns200WithoutWrite(String body) {
     givenClient(port).contentType("application/json").body(body)
         .patch("/waitlists/wl/entries/e").then().statusCode(200)
@@ -130,8 +143,10 @@ class PatchEntryControllerTest {
     when(storage.findEntry("wl", "e")).thenReturn(Optional.of(current),
         Optional.of(current.withStatus(EntryStatus.CANCELLED)));
     givenClient(port).contentType("application/json").body("{\"status\":\"CANCELLED\"}")
-        .patch("/waitlists/wl/entries/e").then().statusCode(200);
-    givenClient(port).contentType("application/json").body("{\"status\":\"WAITING\"}")
+        .patch("/waitlists/wl/entries/e").then().statusCode(200)
+        .body("status", equalTo("CANCELLED"));
+    givenClient(port).contentType("application/json")
+        .body("{\"status\":\"WAITING\",\"priority\":2}")
         .patch("/waitlists/wl/entries/e").then().statusCode(400)
         .body("error", equalTo("INVALID_STATE_TRANSITION"));
     verify(storage, times(1)).updateEntryIfUnchanged(any(), any());
@@ -139,7 +154,8 @@ class PatchEntryControllerTest {
 
   private void patchPriority(int code) {
     givenClient(port).contentType("application/json").body("{\"priority\":5}")
-        .patch("/waitlists/wl/entries/e").then().statusCode(code);
+        .patch("/waitlists/wl/entries/e").then().statusCode(code)
+        .body("error", equalTo("NOT_FOUND"));
     verify(storage, never()).updateEntryIfUnchanged(any(), any());
   }
 }

@@ -33,6 +33,8 @@ cd CVNStack
 
 ## Build, test, style, coverage
 
+[API equivalence partitions and test mappings](docs/equivalence-partitions.md)
+
 | Goal | Command | Tool / path |
 | --- | --- | --- |
 | Compile and package | `mvn -DskipTests package` | Maven |
