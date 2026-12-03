@@ -16,6 +16,7 @@ public final class Waitlist {
   private final String clientInstance;
   private final long totalServedDurationMillis;
   private final long servedSampleCount;
+  private final String webhookUrl;
 
   /**
    * Creates a waitlist value with a placeholder instance id for tests.
@@ -70,8 +71,34 @@ public final class Waitlist {
       final String clientInstance,
       final long totalServedDurationMillis,
       final long servedSampleCount) {
+    this(id, name, maxLength, processingTimePerEntryMinutes, clientInstance,
+        totalServedDurationMillis, servedSampleCount, null);
+  }
+
+  /**
+   * Creates a waitlist value with its stored service statistics and optional callback.
+   *
+   * @param id assigned waitlist identifier
+   * @param name unique display name
+   * @param maxLength maximum active entries
+   * @param processingTimePerEntryMinutes configured fallback minutes per entry
+   * @param clientInstance creating client instance id
+   * @param totalServedDurationMillis sum of valid service durations in milliseconds
+   * @param servedSampleCount number of valid service durations
+   * @param webhookUrl registered callback, or null
+   */
+  public Waitlist(
+      final String id,
+      final String name,
+      final int maxLength,
+      final int processingTimePerEntryMinutes,
+      final String clientInstance,
+      final long totalServedDurationMillis,
+      final long servedSampleCount,
+      final String webhookUrl) {
     this.totalServedDurationMillis = totalServedDurationMillis;
     this.servedSampleCount = servedSampleCount;
+    this.webhookUrl = webhookUrl;
     this.id = Objects.requireNonNull(id, "id");
     this.name = Objects.requireNonNull(name, "name");
     if (name.isBlank()) {
@@ -154,6 +181,15 @@ public final class Waitlist {
     return servedSampleCount;
   }
 
+  /**
+   * Returns the registered callback URL.
+   *
+   * @return callback URL, or null
+   */
+  public String webhookUrl() {
+    return webhookUrl;
+  }
+
   @Override
   public boolean equals(final Object other) {
     if (this == other) {
@@ -168,12 +204,13 @@ public final class Waitlist {
         && servedSampleCount == waitlist.servedSampleCount
         && id.equals(waitlist.id)
         && name.equals(waitlist.name)
-        && clientInstance.equals(waitlist.clientInstance);
+        && clientInstance.equals(waitlist.clientInstance)
+        && Objects.equals(webhookUrl, waitlist.webhookUrl);
   }
 
   @Override
   public int hashCode() {
     return Objects.hash(id, name, maxLength, processingTimePerEntryMinutes, clientInstance,
-        totalServedDurationMillis, servedSampleCount);
+        totalServedDurationMillis, servedSampleCount, webhookUrl);
   }
 }

@@ -36,7 +36,7 @@ public class PostgresWaitlistStorage implements WaitlistStorage {
       row.getObject("id", UUID.class).toString(), row.getString("name"),
       row.getInt("max_length"), row.getInt("processing_time_per_entry_minutes"),
       row.getString("client_instance_id"), row.getLong("total_served_duration_millis"),
-      row.getLong("served_sample_count"));
+      row.getLong("served_sample_count"), row.getString("webhook_url"));
   private static final RowMapper<Entry> ENTRY_MAPPER = (row, index) -> new Entry(
       row.getObject("id", UUID.class).toString(),
       row.getObject("waitlist_id", UUID.class).toString(), row.getString("name"),
@@ -78,8 +78,9 @@ public class PostgresWaitlistStorage implements WaitlistStorage {
     try {
       return jdbc.queryForObject("""
           INSERT INTO waitlists (
-              id, name, max_length, processing_time_per_entry_minutes, client_instance_id)
-          VALUES (?, ?, ?, ?, ?)
+              id, name, max_length, processing_time_per_entry_minutes, client_instance_id,
+              webhook_url)
+          VALUES (?, ?, ?, ?, ?, ?)
           ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name,
               max_length = EXCLUDED.max_length,
               processing_time_per_entry_minutes = EXCLUDED.processing_time_per_entry_minutes,
@@ -87,13 +88,19 @@ public class PostgresWaitlistStorage implements WaitlistStorage {
           RETURNING *
           """, WAITLIST_MAPPER, parseUuid(waitlist.id(), "waitlist id"), waitlist.name(),
           waitlist.maxLength(), waitlist.processingTimePerEntryMinutes(),
-          waitlist.clientInstance());
+          waitlist.clientInstance(), waitlist.webhookUrl());
     } catch (DataIntegrityViolationException exception) {
       if (isConstraintViolation(exception, "23505", "uq_waitlists_name")) {
         throw ApiException.conflict("Waitlist name already exists");
       }
       throw exception;
     }
+  }
+
+  @Override
+  public Optional<Waitlist> updateWebhookUrl(String id, String url) {
+    return jdbc.query("UPDATE waitlists SET webhook_url = ? WHERE id = ? RETURNING *",
+        WAITLIST_MAPPER, url, parseUuid(id, "waitlist id")).stream().findFirst();
   }
 
   @Override
@@ -219,9 +226,10 @@ public class PostgresWaitlistStorage implements WaitlistStorage {
   }
 
   @Override
-  public boolean deleteEntry(String waitlistId, String entryId) {
-    return jdbc.update("DELETE FROM entries WHERE waitlist_id = ? AND id = ?",
-        parseUuid(waitlistId, "waitlist id"), parseUuid(entryId, "entry id")) == 1;
+  public Optional<Entry> deleteEntry(String waitlistId, String entryId) {
+    return jdbc.query("DELETE FROM entries WHERE waitlist_id = ? AND id = ? RETURNING *",
+        ENTRY_MAPPER, parseUuid(waitlistId, "waitlist id"), parseUuid(entryId, "entry id"))
+        .stream().findFirst();
   }
 
   @Override

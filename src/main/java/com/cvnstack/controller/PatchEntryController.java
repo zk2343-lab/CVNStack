@@ -44,7 +44,7 @@ public class PatchEntryController {
       @PathVariable("waitlistId") String waitlistId,
       @PathVariable("entryId") String entryId,
       @RequestBody PatchEntryRequest request) {
-    ClientInstanceHeader.require(clientInstance);
-    return ResponseEntity.ok(service.patchEntry(waitlistId, entryId, request));
+    return ResponseEntity.ok(service.patchEntry(
+        waitlistId, entryId, ClientInstanceHeader.require(clientInstance), request));
   }
 }

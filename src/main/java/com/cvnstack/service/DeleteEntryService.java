@@ -1,6 +1,8 @@
 package com.cvnstack.service;
 
 import com.cvnstack.error.ApiException;
+import com.cvnstack.model.Entry;
+import com.cvnstack.model.WebhookEvent;
 import com.cvnstack.model.response.DeleteEntryResponse;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -15,16 +17,20 @@ public class DeleteEntryService {
 
   private final WaitlistStorage storage;
   private final CacheConsistencyService consistency;
+  private final WebhookWorker webhooks;
 
   /**
    * Creates the entry removal service.
    *
    * @param storage persistent waitlist and entry storage
    * @param consistency PostgreSQL-then-Redis coordinator
+   * @param webhooks callback dispatcher
    */
-  public DeleteEntryService(@Lazy WaitlistStorage storage, CacheConsistencyService consistency) {
+  public DeleteEntryService(
+      @Lazy WaitlistStorage storage, CacheConsistencyService consistency, WebhookWorker webhooks) {
     this.storage = storage;
     this.consistency = consistency;
+    this.webhooks = webhooks;
   }
 
   /**
@@ -32,14 +38,16 @@ public class DeleteEntryService {
    *
    * @param waitlistId owning waitlist id
    * @param entryId entry to remove
+   * @param clientInstance initiating client instance
    * @return removal confirmation
    */
-  public DeleteEntryResponse deleteEntry(String waitlistId, String entryId) {
+  public DeleteEntryResponse deleteEntry(String waitlistId, String entryId, String clientInstance) {
     storage.findWaitlistById(waitlistId)
         .orElseThrow(() -> ApiException.notFound("Waitlist does not exist"));
-    if (!storage.deleteEntry(waitlistId, entryId)) {
-      throw ApiException.notFound("Entry does not exist");
-    }
+    Entry deleted = storage.deleteEntry(waitlistId, entryId)
+        .orElseThrow(() -> ApiException.notFound("Entry does not exist"));
+    webhooks.dispatchAfterCommit(new WebhookEvent(
+        deleted.waitlistId(), deleted.id(), "DELETED", clientInstance));
     consistency.dropEntryAfterCommit(waitlistId, entryId);
     return new DeleteEntryResponse("Entry successfully removed", entryId, waitlistId);
   }

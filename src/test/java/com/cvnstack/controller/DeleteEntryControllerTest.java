@@ -8,9 +8,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.cvnstack.model.Entry;
+import com.cvnstack.model.EntryStatus;
 import com.cvnstack.model.Waitlist;
 import com.cvnstack.service.CacheStorage;
 import com.cvnstack.service.WaitlistStorage;
+import com.cvnstack.service.WebhookWorker;
+import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,10 +38,13 @@ class DeleteEntryControllerTest {
   @MockitoBean
   private CacheStorage cache;
 
+  @MockitoBean
+  private WebhookWorker webhooks;
+
   @Test
   void successfulDeleteReturns200AndDedicatedResponse() {
     existingWaitlist();
-    when(storage.deleteEntry("wl-1", "e-1")).thenReturn(true);
+    when(storage.deleteEntry("wl-1", "e-1")).thenReturn(deletedEntry());
 
     givenClient(port).when().delete("/waitlists/wl-1/entries/e-1")
         .then().statusCode(200)
@@ -65,7 +72,7 @@ class DeleteEntryControllerTest {
   @Test
   void unknownEntryReturns404() {
     existingWaitlist();
-    when(storage.deleteEntry("wl-1", "missing")).thenReturn(false);
+    when(storage.deleteEntry("wl-1", "missing")).thenReturn(Optional.empty());
 
     givenClient(port).when().delete("/waitlists/wl-1/entries/missing")
         .then().statusCode(404)
@@ -78,7 +85,8 @@ class DeleteEntryControllerTest {
   @Test
   void secondDeleteReturns404() {
     existingWaitlist();
-    when(storage.deleteEntry("wl-1", "e-1")).thenReturn(true, false);
+    when(storage.deleteEntry("wl-1", "e-1"))
+        .thenReturn(deletedEntry()).thenReturn(Optional.empty());
 
     givenClient(port).when().delete("/waitlists/wl-1/entries/e-1")
         .then().statusCode(200);
@@ -88,6 +96,10 @@ class DeleteEntryControllerTest {
         .body("message", equalTo("Entry does not exist"));
 
     verify(storage, times(2)).deleteEntry("wl-1", "e-1");
+  }
+
+  private static Optional<Entry> deletedEntry() {
+    return Optional.of(new Entry("e-1", "wl-1", "Alice", 1, EntryStatus.WAITING, Instant.EPOCH));
   }
 
   private void existingWaitlist() {
