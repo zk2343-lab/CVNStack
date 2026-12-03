@@ -771,4 +771,4 @@ Git merges this file with the union driver, so two entries appended at the end b
 
 - **Files.** `docs/equivalence-partitions.md`, `docs/ai-usage.md`, `src/test/java/com/cvnstack/controller/ClientInstanceControllerTest.java`, `src/test/java/com/cvnstack/controller/WebhookApiTest.java`.
 - **Verification.** On JDK 21, `mvn test` ran 363 tests with zero failures, errors, or skips. `mvn checkstyle:check` reported zero violations.
-- **Tokens.** not yet read from the product usage screen
+- **Tokens.** 7,458,478(Obtained from Codex CLI token usage report)

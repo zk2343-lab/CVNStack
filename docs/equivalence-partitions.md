@@ -150,5 +150,3 @@ literal URL with the indicated verb and checks the framework response path and s
 The header identifies the creating instance and satisfies the write precondition. The service
 accepts nonblank values without a registry or ownership check.
 
-For issue #50, reuse the CI, EN, PA-14, WH, and WD rows when mapping new class or integration
-tests to these behaviors. Add rows only for distinct partitions.
