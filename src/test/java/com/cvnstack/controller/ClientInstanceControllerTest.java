@@ -50,6 +50,8 @@ class ClientInstanceControllerTest {
             "{\"name\":\"Support\",\"maxLength\":10,\"processingTimePerEntryMinutes\":5}", header),
         Arguments.of("POST", "/waitlists/wl/entries", "{\"name\":\"Alice\"}", header),
         Arguments.of("POST", "/waitlists/wl/serve-next", null, header),
+        Arguments.of("POST", "/waitlists/wl/webhooks",
+            "{\"url\":\"https://example.test/callback\"}", header),
         Arguments.of("PATCH", "/waitlists/wl/entries/e", "{\"priority\":5}", header),
         Arguments.of("DELETE", "/waitlists/wl/entries/e", null, header)));
   }

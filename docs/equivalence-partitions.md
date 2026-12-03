@@ -50,16 +50,21 @@ and routing errors come from Spring MVC. Application errors use the `error` fiel
 
 | ID | Resource | Equivalence class and representatives | Expected result | Test |
 | --- | --- | --- | --- | --- |
-| EN-01 | Existing WAITING entry in requested waitlist | Valid, 0, 1, and 2 entries ahead, no client header | 200, position 1, 2, 3 and estimate 0, 5, 10 minutes at 5 minutes per entry | `ReadPathApiTest#getWaitingEntries` |
+| EN-01 | Existing WAITING entry in requested waitlist | Valid, 0, 1, and 2 entries ahead, no client header | 200, position 1, 2, 3 and estimate 0, 5, 10 minutes with no samples and a 5-minute fallback | `ReadPathApiTest#getWaitingEntries` |
 | EN-02 | Existing non-WAITING entry in requested waitlist | Valid, CALLED, SERVED, CANCELLED | 200 with null position and estimate | `ReadPathApiTest#getNonWaitingEntry` (three enum cases) |
 | EN-03 | Valid UUIDs | Absent waitlist, absent entry in existing waitlist, or entry belonging to another existing waitlist | 404 `NOT_FOUND` | `ReadPathApiTest#getMissingWaitlist`, `ReadPathApiTest#getMissingEntry`, `ReadPathApiTest#getEntryFromAnotherWaitlist` |
 | EN-04 | IDs independently | Malformed parent with UUID entry ID, or existing parent with malformed entry ID; malformed value `invalid-id` | 400 `INVALID_REQUEST` | `ReadPathApiTest#getEntryWithInvalidIds` |
 
 ## Estimate history and completion accounting
 
-| ID | Estimate input | Equivalence class and representatives | Expected result | Test |
+These rows describe outputs and persisted effects derived from internal completion history.
+
+| ID | History or state | Equivalence class and representatives | Expected result | Test |
 | --- | --- | --- | --- | --- |
-| EN-05 | Served-duration history | No samples versus one 40-second sample, with one entry ahead | Falls back to 5 configured minutes without history. With history, returns 1 minute after rounding up | `ReadPathApiTest#completionChangesEstimatesOnEveryWaitingResponseIncludingCachedEntries`, `WaitEstimateTest#usesFallbackWhenThereAreNoSamples`, `WaitEstimateTest#usesCumulativeHistoryAndRoundsUpOnlyAtTheEnd` |
+| EN-05 | No samples | One or two ahead, configured time 5 minutes | Estimate 5 or 10 minutes | `WaitEstimateTest#usesFallbackWhenThereAreNoSamples` (model), `EntryRulesServiceTest#ranksAndEstimatesUsingModel` (service), `ReadPathApiTest#getWaitingEntries` (HTTP) |
+| EN-06 | One or more samples | One 40-second sample with one ahead. Two samples totaling 80 seconds with three ahead | Cumulative mean times entries ahead, rounded up to 1 and 2 minutes respectively | `WaitEstimateTest#usesCumulativeHistoryAndRoundsUpOnlyAtTheEnd` (model), `ReadPathApiTest#completionChangesEstimatesOnEveryWaitingResponseIncludingCachedEntries` (HTTP, first case and fresh estimates across GET, add, and PATCH) |
+| EN-07 | Rounding boundary | Three ahead, three samples totaling 60,000 or 60,001 ms | 1 minute at the exact boundary and 2 minutes immediately above it | `WaitEstimateTest#usesCumulativeHistoryAndRoundsUpOnlyAtTheEnd` (model) |
+| EN-08 | Numeric saturation and intermediate overflow | Two ahead and fallback `Integer.MAX_VALUE`, or one sample totaling `Long.MAX_VALUE`. Also two ahead with total and count both `Long.MAX_VALUE` | First two estimates cap at 2,147,483,647 minutes. Large total and count still produce 1 minute in the third case | `WaitEstimateTest#avoidsOverflowInIntermediateArithmeticAndCapsTheResult` (model) |
 | PA-14 | Completion accounting | Repeated PATCH to SERVED and concurrent completions | One sample per completed entry. Deletion preserves accumulated history | `ReadPathApiTest#completionChangesEstimatesOnEveryWaitingResponseIncludingCachedEntries`, `PostgresWaitlistStorageTest#concurrentCompletionsRecordEachEntryOnceAndKeepHistoryAfterDeletion` |
 
 ## POST /waitlists/{id}/serve-next
@@ -97,6 +102,26 @@ and routing errors come from Spring MVC. Application errors use the `error` fiel
 | DE-02 | Resource lookup | Absent waitlist, absent entry, entry belongs to another existing waitlist | 404 `NOT_FOUND`. Cross-parent request preserves original row | `DeleteEntryControllerTest#unknownWaitlistReturns404WithoutDelete`, `DeleteEntryControllerTest#unknownEntryReturns404`, `StoreConsistencyTest#addPatchDeleteAndServeNextKeepRedisAlignedWithPostgres` |
 | DE-03 | IDs independently | Malformed `abc` parent or malformed `abc` entry in an existing parent | Adapter raises 400 `INVALID_REQUEST` | `PostgresWaitlistStorageTest#malformedWaitlistIdsAreBadRequestsAcrossStoragePaths`, `PostgresWaitlistStorageTest#malformedEntryIdsAreBadRequestsAcrossStoragePaths` |
 
+## POST /waitlists/{waitlistId}/webhooks
+
+These are registration request partitions. The registration test uses PostgreSQL and a loopback
+HTTP receiver with private delivery addresses enabled for the test.
+
+| ID | Input or precondition | Class and representatives | Expected result | Test |
+| --- | --- | --- | --- | --- |
+| WH-01 | Existing waitlist and nonblank client header | Valid `http://127.0.0.1:<port>`, then the same URL with `/replacement` | 200 with waitlist ID and URL. A new registration replaces the stored URL | `WebhookApiTest#registrationReplacesUrlAndRejectsInvalidRequests` |
+| WH-02 | URL syntax and scheme | Invalid `ftp://example.test/a`, `http://`, `http://bad host` | 400 `INVALID_REQUEST` | `WebhookApiTest#registrationReplacesUrlAndRejectsInvalidRequests` |
+| WH-03 | URL field | Invalid omitted, null, empty string, or single space | 400 `INVALID_REQUEST`. The registered URL is preserved | `WebhookApiTest#registrationReplacesUrlAndRejectsInvalidRequests` |
+| WH-04 | Waitlist ID and valid URL | Well-formed UUID for an absent waitlist | 404 `NOT_FOUND` | `WebhookApiTest#registrationReplacesUrlAndRejectsInvalidRequests` |
+
+## Webhook delivery side effects
+
+| ID | Mutation or receiver state | Representative case | Expected result | Test |
+| --- | --- | --- | --- | --- |
+| WD-01 | Registered receiver accepts JSON POST | Committed priority PATCH, serve-next, SERVED PATCH, and DELETE. Entry creator is `entry-creator` and mutation caller is `cli-1` | Receiver returns 204. Each event contains exactly `waitlistId`, `entryId`, `status`, and the initiating `clientInstance` (`cli-1`) | `WebhookApiTest#committedMutationsDeliverExactlyTheEventFields` |
+| WD-02 | Registered receiver rejects delivery | Receiver returns 503 after serve-next | Original API response stays 200 and the persisted entry remains CALLED | `WebhookApiTest#receiverFailureLeavesMutationSuccessful` |
+| WD-03 | No committed change | Empty serve-next, no-op or invalid PATCH, missing PATCH or DELETE, rolled-back DELETE | No event received | `WebhookApiTest#emptyNoOpInvalidAndMissingMutationsEmitNothing`, `WebhookApiTest#rolledBackDeleteEmitsNothing` |
+
 ## URL routing
 
 For each row, `ClientInstanceControllerTest#missingPathSegmentUsesFrameworkRouting` sends the
@@ -116,7 +141,7 @@ literal URL with the indicated verb and checks the framework response path and s
 
 | ID | Preconditions | Equivalence class and representatives | Expected result | Test |
 | --- | --- | --- | --- | --- |
-| CI-01 | Valid payload and route for each write | Invalid omitted, empty, one space, one tab | 400 `INVALID_REQUEST`, header-specific message, no store access | `ClientInstanceControllerTest#writeRejectsMissingOrBlankHeader` (all four values for POST create/add/serve-next, PATCH, DELETE) |
+| CI-01 | Valid payload and route for each write | Invalid omitted, empty, one space, one tab | 400 `INVALID_REQUEST`, header-specific message, no store access | `ClientInstanceControllerTest#writeRejectsMissingOrBlankHeader` (all four values for POST create/add/serve-next/webhooks, PATCH, DELETE) |
 | CI-02 | Valid write input | Nonblank `cli-1` or previously unseen `new-creator` | Accepted subject to normal endpoint validation | `CreateWaitlistControllerTest#validPostReturns200WithGeneratedIdAndSettings`, `StoreConsistencyTest#addPatchDeleteAndServeNextKeepRedisAlignedWithPostgres` |
 | CI-03 | Valid create | Surrounding whitespace in `"  new-creator  "` | 200 and storage receives trimmed `new-creator` | `CreateWaitlistControllerTest#validPostReturns200WithGeneratedIdAndSettings` (HTTP and persistence argument) |
 | CI-04 | Entry previously created by `cli-1` | PATCH as another nonblank identifier, `another-client` | 200 and stored creator remains `cli-1` | `StoreConsistencyTest#addPatchDeleteAndServeNextKeepRedisAlignedWithPostgres` |
@@ -124,3 +149,6 @@ literal URL with the indicated verb and checks the framework response path and s
 
 The header identifies the creating instance and satisfies the write precondition. The service
 accepts nonblank values without a registry or ownership check.
+
+For issue #50, reuse the CI, EN, PA-14, WH, and WD rows when mapping new class or integration
+tests to these behaviors. Add rows only for distinct partitions.

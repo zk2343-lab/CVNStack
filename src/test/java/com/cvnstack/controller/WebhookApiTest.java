@@ -121,6 +121,14 @@ class WebhookApiTest {
           .post("/waitlists/{id}/webhooks", waitlistId)
           .then().statusCode(400).body("error", equalTo("INVALID_REQUEST"));
     }
+    for (String body : new String[] {"{}", "{\"url\":null}", "{\"url\":\"\"}", "{\"url\":\" \"}"}) {
+      givenClient(port).contentType(ContentType.JSON).body(body)
+          .post("/waitlists/{id}/webhooks", waitlistId)
+          .then().statusCode(400).body("error", equalTo("INVALID_REQUEST"));
+    }
+    assertEquals(url + "/replacement", storage.findWaitlistById(waitlistId)
+        .orElseThrow().webhookUrl());
+
     givenClient(port).contentType(ContentType.JSON).body(Map.of("url", url))
         .post("/waitlists/{id}/webhooks", UUID.randomUUID())
         .then().statusCode(404).body("error", equalTo("NOT_FOUND"));
