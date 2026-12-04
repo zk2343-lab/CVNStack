@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PatchEntryController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.controller</a> &gt; <span class="el_source">PatchEntryController.java</span></div><h1>PatchEntryController.java</h1><pre class="source lang-java linenums">package com.cvnstack.controller;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><!-- AI-assisted. --><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PatchEntryController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.controller</a> &gt; <span class="el_source">PatchEntryController.java</span></div><h1>PatchEntryController.java</h1><pre class="source lang-java linenums">package com.cvnstack.controller;
 
 import com.cvnstack.model.request.PatchEntryRequest;
 import com.cvnstack.model.response.PatchEntryResponse;
@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -24,13 +25,14 @@ public class PatchEntryController {
    *
    * @param service entry update service
    */
-<span class="fc" id="L27">  public PatchEntryController(PatchEntryService service) {</span>
-<span class="fc" id="L28">    this.service = service;</span>
-<span class="fc" id="L29">  }</span>
+<span class="fc" id="L28">  public PatchEntryController(PatchEntryService service) {</span>
+<span class="fc" id="L29">    this.service = service;</span>
+<span class="fc" id="L30">  }</span>
 
   /**
    * Updates supplied entry fields.
    *
+   * @param clientInstance calling client instance
    * @param waitlistId owning waitlist id
    * @param entryId entry id
    * @param request optional status and priority
@@ -38,10 +40,12 @@ public class PatchEntryController {
    */
   @PatchMapping(&quot;/waitlists/{waitlistId}/entries/{entryId}&quot;)
   public ResponseEntity&lt;PatchEntryResponse&gt; patchEntry(
+      @RequestHeader(value = ClientInstanceHeader.NAME, required = false) String clientInstance,
       @PathVariable(&quot;waitlistId&quot;) String waitlistId,
       @PathVariable(&quot;entryId&quot;) String entryId,
       @RequestBody PatchEntryRequest request) {
-<span class="fc" id="L44">    return ResponseEntity.ok(service.patchEntry(waitlistId, entryId, request));</span>
+<span class="fc" id="L47">    return ResponseEntity.ok(service.patchEntry(</span>
+<span class="fc" id="L48">        waitlistId, entryId, ClientInstanceHeader.require(clientInstance), request));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

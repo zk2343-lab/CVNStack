@@ -40,7 +40,7 @@ cd CVNStack
 | Compile and package | `mvn -DskipTests package` | Maven |
 | Unit and API tests | `mvn test` | JUnit 5, Mockito, REST Assured |
 | Style check | `mvn checkstyle:check` | Checkstyle, `config/checkstyle/checkstyle.xml` (Google Java Style) |
-| Tests + style + coverage | `mvn verify` | JaCoCo; 55% branch gate. Committed HTML: [`reports/jacoco/index.html`](reports/jacoco/index.html) (**82% branch**, 92% line). `mvn verify` also writes `target/site/jacoco/`. |
+| Full verification | `mvn verify` | Tests, Checkstyle, SpotBugs, and the 80% JaCoCo branch gate. Fresh HTML is generated in `target/site/jacoco/`. |
 | Clean Checkstyle report | committed under `reports/checkstyle/` | `mvn checkstyle:checkstyle antrun:run@print-checkstyle-report` writes HTML and prints a `file://` link |
 
 ```bash
@@ -50,6 +50,23 @@ mvn verify
 ```
 
 Runnable jar after package: `target/cvnstack-0.1.0-SNAPSHOT.jar`.
+
+### Static analysis and CI
+
+Run the analyzer from the repository root with JDK 21.
+
+```sh
+mvn -DskipTests compile spotbugs:check
+```
+
+`verify` runs the tests, enforces at least 80% JaCoCo branch coverage, and runs Checkstyle
+and SpotBugs. The report is generated at `target/site/jacoco/index.html`; the checked-in
+snapshot is in [reports/jacoco](reports/jacoco/index.html). SpotBugs analyzes the compiled
+service code from `src/main/java` with default settings. See the [before and after reports
+and suppression rationale](reports/spotbugs/README.md).
+
+See [CI and branch protection](reports/ci/README.md) and the
+[Cloud Run deployment setup](docs/gcp.md#github-actions-deployment-setup-issue-51).
 
 ## Start
 
@@ -130,7 +147,7 @@ rebuild, and overlapping serve-next.
 | JUnit 5 | Unit tests | root `pom.xml` dependency |
 | Mockito | Mocks in unit tests | root `pom.xml` dependency |
 | REST Assured | HTTP API tests | root `pom.xml` dependency |
-| JaCoCo | Branch coverage (**82%** on this tree; 55% gate) | `pom.xml` plugin; committed report [`reports/jacoco/index.html`](reports/jacoco/index.html) |
+| JaCoCo | Branch coverage (**81.23%** in the committed report, 80% gate) | `pom.xml` plugin; committed report [`reports/jacoco/index.html`](reports/jacoco/index.html) |
 | Flyway | Schema migrations | `src/main/resources/db/migration/` |
 | Testcontainers | Isolated PostgreSQL and Redis in tests | root `pom.xml`, `StoreConsistencyTest` |
 

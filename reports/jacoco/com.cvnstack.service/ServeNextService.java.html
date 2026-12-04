@@ -1,7 +1,8 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServeNextService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.service</a> &gt; <span class="el_source">ServeNextService.java</span></div><h1>ServeNextService.java</h1><pre class="source lang-java linenums">package com.cvnstack.service;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><!-- AI-assisted. --><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServeNextService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.service</a> &gt; <span class="el_source">ServeNextService.java</span></div><h1>ServeNextService.java</h1><pre class="source lang-java linenums">package com.cvnstack.service;
 
 import com.cvnstack.error.ApiException;
 import com.cvnstack.model.Entry;
+import com.cvnstack.model.WebhookEvent;
 import com.cvnstack.model.response.ServeNextResponse;
 import java.time.Instant;
 import java.util.List;
@@ -20,6 +21,7 @@ public class ServeNextService {
   private final WaitlistStorage storage;
   private final CacheStorage cache;
   private final CacheConsistencyService consistency;
+  private final WebhookWorker webhooks;
   private final EntryRulesService rules;
 
   /**
@@ -29,46 +31,53 @@ public class ServeNextService {
    * @param cache waiting order, entry cache, and serve-next lock
    * @param consistency write-through update after the committed claim
    * @param rules shared ranking rules
+   * @param webhooks callback dispatcher
    */
   public ServeNextService(
       @Lazy WaitlistStorage storage,
       CacheStorage cache,
       CacheConsistencyService consistency,
-<span class="fc" id="L37">      EntryRulesService rules) {</span>
-<span class="fc" id="L38">    this.storage = storage;</span>
-<span class="fc" id="L39">    this.cache = cache;</span>
-<span class="fc" id="L40">    this.consistency = consistency;</span>
-<span class="fc" id="L41">    this.rules = rules;</span>
-<span class="fc" id="L42">  }</span>
+      EntryRulesService rules,
+<span class="fc" id="L41">      WebhookWorker webhooks) {</span>
+<span class="fc" id="L42">    this.storage = storage;</span>
+<span class="fc" id="L43">    this.cache = cache;</span>
+<span class="fc" id="L44">    this.consistency = consistency;</span>
+<span class="fc" id="L45">    this.webhooks = webhooks;</span>
+<span class="fc" id="L46">    this.rules = rules;</span>
+<span class="fc" id="L47">  }</span>
 
   /**
    * Calls the first available waiting entry in priority and insertion order.
    *
    * @param waitlistId waitlist to serve
+   * @param clientInstance initiating client instance
    * @return selected entry, or empty when no waiting candidate can be claimed
    */
-  public Optional&lt;ServeNextResponse&gt; serveNext(String waitlistId) {
-<span class="fc" id="L51">    storage.findWaitlistById(waitlistId)</span>
-<span class="fc" id="L52">        .orElseThrow(() -&gt; ApiException.notFound(&quot;Waitlist does not exist&quot;));</span>
+  public Optional&lt;ServeNextResponse&gt; serveNext(String waitlistId, String clientInstance) {
+<span class="fc" id="L57">    storage.findWaitlistById(waitlistId)</span>
+<span class="fc" id="L58">        .orElseThrow(() -&gt; ApiException.notFound(&quot;Waitlist does not exist&quot;));</span>
 
-<span class="fc" id="L54">    boolean locked = cache.tryAcquireServeLock(waitlistId);</span>
+<span class="fc" id="L60">    boolean locked = cache.tryAcquireServeLock(waitlistId);</span>
     try {
-<span class="fc" id="L56">      List&lt;Entry&gt; waiting = rules.rankedWaiting(storage.findEntriesByWaitlistId(waitlistId));</span>
-<span class="fc bfc" id="L57" title="All 2 branches covered.">      for (Entry candidate : waiting) {</span>
+<span class="fc" id="L62">      List&lt;Entry&gt; waiting = rules.rankedWaiting(storage.findEntriesByWaitlistId(waitlistId));</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">      for (Entry candidate : waiting) {</span>
         // The lock serializes callers; the conditional update still prevents a double claim.
-<span class="fc" id="L59">        Optional&lt;Entry&gt; claimed = storage.callEntryIfWaiting(</span>
-<span class="fc" id="L60">            waitlistId, candidate.id(), Instant.now());</span>
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (claimed.isPresent()) {</span>
-<span class="fc" id="L62">          Entry called = claimed.get();</span>
-<span class="fc" id="L63">          consistency.writeThroughCalledEntry(waitlistId, called);</span>
-<span class="fc" id="L64">          return Optional.of(new ServeNextResponse(</span>
-<span class="fc" id="L65">              called.waitlistId(), called.id(), called.status(), called.priority()));</span>
+<span class="fc" id="L65">        Optional&lt;Entry&gt; claimed = storage.callEntryIfWaiting(</span>
+<span class="fc" id="L66">            waitlistId, candidate.id(), Instant.now());</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (claimed.isPresent()) {</span>
+<span class="fc" id="L68">          Entry called = claimed.get();</span>
+<span class="fc" id="L69">          webhooks.dispatchAfterCommit(new WebhookEvent(</span>
+<span class="fc" id="L70">              called.waitlistId(), called.id(), called.status().name(), clientInstance));</span>
+<span class="fc" id="L71">          consistency.writeThroughCalledEntry(waitlistId, called);</span>
+<span class="fc" id="L72">          return Optional.of(new ServeNextResponse(</span>
+<span class="fc" id="L73">              called.waitlistId(), called.id(), called.status(), called.priority(),</span>
+<span class="fc" id="L74">              called.clientInstance()));</span>
         }
-<span class="fc" id="L67">      }</span>
-<span class="fc" id="L68">      return Optional.empty();</span>
+<span class="fc" id="L76">      }</span>
+<span class="fc" id="L77">      return Optional.empty();</span>
     } finally {
-<span class="fc bfc" id="L70" title="All 2 branches covered.">      if (locked) {</span>
-<span class="fc" id="L71">        cache.releaseServeLock(waitlistId);</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">      if (locked) {</span>
+<span class="fc" id="L80">        cache.releaseServeLock(waitlistId);</span>
       }
     }
   }

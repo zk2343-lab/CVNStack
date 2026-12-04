@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EntryQueryService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.service</a> &gt; <span class="el_source">EntryQueryService.java</span></div><h1>EntryQueryService.java</h1><pre class="source lang-java linenums">package com.cvnstack.service;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><!-- AI-assisted. --><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EntryQueryService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.service</a> &gt; <span class="el_source">EntryQueryService.java</span></div><h1>EntryQueryService.java</h1><pre class="source lang-java linenums">package com.cvnstack.service;
 
 import com.cvnstack.error.ApiException;
 import com.cvnstack.model.Entry;
@@ -59,11 +59,11 @@ public class EntryQueryService {
       }
 <span class="fc" id="L60">      position = index + 1;</span>
 <span class="fc" id="L61">      estimatedWaitTimeMinutes = WaitEstimate.minutes(</span>
-<span class="fc" id="L62">          OptionalInt.of(position - 1), waitlist.processingTimePerEntryMinutes()).getAsInt();</span>
+<span class="fc" id="L62">          OptionalInt.of(index), waitlist).getAsInt();</span>
     }
 
 <span class="fc" id="L65">    return new EntryResponse(waitlistId, entry.id(), entry.status(), entry.priority(),</span>
-        position, estimatedWaitTimeMinutes);
+<span class="fc" id="L66">        position, estimatedWaitTimeMinutes, entry.clientInstance());</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

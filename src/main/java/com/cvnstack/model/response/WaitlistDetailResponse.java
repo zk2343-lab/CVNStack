@@ -20,4 +20,19 @@ public record WaitlistDetailResponse(
     int maxLength,
     int processingTimePerEntryMinutes,
     String clientInstance,
-    List<EntryResponse> entries) {}
+    List<EntryResponse> entries) {
+
+  /**
+   * Creates a detail response with an immutable copy of the ordered entries.
+   *
+   * @param id waitlist identifier
+   * @param name unique waitlist name
+   * @param maxLength maximum waiting capacity
+   * @param processingTimePerEntryMinutes positive minutes per entry
+   * @param clientInstance creating client instance id
+   * @param entries waiting entries first, then the rest
+   */
+  public WaitlistDetailResponse {
+    entries = List.copyOf(entries);
+  }
+}

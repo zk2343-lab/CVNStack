@@ -4,6 +4,81 @@
 
 This document records the shared Google Cloud Platform (GCP) project, networking, managed PostgreSQL and Redis onboarding, Cloud Run deployment commands, and the live mentor walkthrough for CVNStack. No secrets or passwords are stored in this file.
 
+## GitHub Actions deployment setup (issue #51)
+
+An authorized project administrator runs this once in Bash with `gcloud` authenticated to
+`cvnstack` (project number `806111529624`). The workflow targets the existing
+`cvnstack-service` in `us-central1`, using the image
+`us-central1-docker.pkg.dev/cvnstack/cvnstack/waitlist-service`. It updates only the image
+on the service, retaining the runtime account, VPC connector and egress, environment, Secret
+Manager references, port, and service settings listed below.
+
+Confirm the immutable GitHub IDs (repository `1376320346`, owner `326180363`) using
+`gh api` from an authenticated school account.
+Use a pool dedicated to this workflow and retain the provider condition when updating it.
+
+```bash
+PROJECT=cvnstack
+PROJECT_NUMBER=806111529624
+REGION=us-central1
+POOL=cvnstack-github
+PROVIDER=github-main
+REPO=zk2343-lab/CVNStack
+DEPLOY_SA=cvnstack-deploy@cvnstack.iam.gserviceaccount.com
+RUNTIME_SA=cvnstack-run@cvnstack.iam.gserviceaccount.com
+REPO_ID=$(gh api "repos/$REPO" --jq '.id')
+OWNER_ID=$(gh api "repos/$REPO" --jq '.owner.id')
+
+gcloud services enable iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
+  --project="$PROJECT"
+gcloud iam workload-identity-pools create "$POOL" --location=global \
+  --display-name="CVNStack GitHub Actions" --project="$PROJECT"
+gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" \
+  --project="$PROJECT" --location=global --workload-identity-pool="$POOL" \
+  --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping='google.subject=assertion.sub,attribute.repository_id=assertion.repository_id' \
+  --attribute-condition="assertion.repository_id == '$REPO_ID' && assertion.repository_owner_id == '$OWNER_ID' && assertion.ref == 'refs/heads/main' && assertion.event_name == 'push' && assertion.workflow_ref == '$REPO/.github/workflows/quality.yml@refs/heads/main'"
+
+gcloud iam service-accounts create cvnstack-deploy \
+  --display-name="CVNStack GitHub deployer" --project="$PROJECT"
+gcloud artifacts repositories add-iam-policy-binding cvnstack --location="$REGION" \
+  --project="$PROJECT" --member="serviceAccount:$DEPLOY_SA" --role=roles/artifactregistry.writer
+gcloud run services add-iam-policy-binding cvnstack-service --region="$REGION" \
+  --project="$PROJECT" --member="serviceAccount:$DEPLOY_SA" --role=roles/run.developer
+gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA" --project="$PROJECT" \
+  --member="serviceAccount:$DEPLOY_SA" --role=roles/iam.serviceAccountUser
+gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --project="$PROJECT" \
+  --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.repository_id/$REPO_ID"
+```
+
+The Artifact Registry writer role also grants image read access. A dedicated existing
+deployment account may be used in place of the account creation command. Keep the runtime
+identity and its database and Secret Manager access as documented below.
+
+In GitHub, open **Settings → Secrets and variables → Actions → Variables**. Add these
+repository variables, which are identifiers. The database password remains in Secret
+Manager. Action credentials are short-lived through GitHub OIDC.
+
+| Variable | Value |
+| --- | --- |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/806111529624/locations/global/workloadIdentityPools/cvnstack-github/providers/github-main` |
+| `GCP_DEPLOY_SERVICE_ACCOUNT` | `cvnstack-deploy@cvnstack.iam.gserviceaccount.com` |
+
+After a successful push run on `main`, inspect the deploy job summary for the commit SHA,
+SHA-tagged image, digest, and ready revision. Check that the service routes traffic to the
+reported revision and its image matches the digest, then check the live health endpoint.
+
+```bash
+gcloud run services describe cvnstack-service --project=cvnstack --region=us-central1 \
+  --format='yaml(status.latestReadyRevisionName,status.traffic)'
+gcloud run revisions describe REVISION_FROM_JOB_SUMMARY --project=cvnstack --region=us-central1 \
+  --format='value(status.imageDigest)'
+curl --fail --show-error https://cvnstack-service-xgl4tzechq-uc.a.run.app/health
+```
+
+See [CI evidence](../reports/ci/README.md) for the release record.
+
 ## Architecture overview
 
 ```mermaid
