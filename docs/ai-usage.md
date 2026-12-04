@@ -852,3 +852,18 @@ Git merges this file with the union driver, so two entries appended at the end b
 - **Files.** `docs/ai-usage.md`, `docs/equivalence-partitions.md`, `src/main/java/com/cvnstack/model/Entry.java`, `src/main/java/com/cvnstack/model/WaitEstimate.java`, `src/main/java/com/cvnstack/model/Waitlist.java`, `src/test/java/com/cvnstack/controller/ReadPathApiTest.java`, `src/test/java/com/cvnstack/controller/WebhookApiTest.java`, `src/test/java/com/cvnstack/model/EntryTest.java`, `src/test/java/com/cvnstack/model/WaitEstimateTest.java`, `src/test/java/com/cvnstack/model/WaitlistTest.java`, `src/test/java/com/cvnstack/service/EntryRulesServiceTest.java`, `src/test/java/com/cvnstack/service/PatchEntryServiceTest.java`, `src/test/java/com/cvnstack/service/PostgresWaitlistStorageTest.java`, `src/test/java/com/cvnstack/service/RedisCacheStorageTest.java`, `src/test/java/com/cvnstack/service/StoreConsistencyTest.java`, `src/test/java/com/cvnstack/service/WaitlistWebhookServiceTest.java`.
 - **Verification.** JDK 21.0.12.1. Maven ran 381 tests with zero failures, errors, or skips. Checkstyle reported zero violations.
 - **Tokens.** 2,652,659(Obtained from Codex CLI token usage report)
+
+### Issues 51 and 63 — Quality gate, static analysis, and Cloud Run CI
+
+- **Completed.** 2026-12-04 (repository work for teammate review).
+- **Tool.** Codex
+- **Source.** https://openai.com/codex/
+- **Purpose.** Establish the shared static-analysis baseline, fix findings, enforce 80% branch coverage, and configure post-verification Cloud Run deployment and release evidence.
+- **Prompt.**
+
+  > Complete issues #51 and #63 in one reviewable PR after verifying their dependencies. Preserve the before SpotBugs report, fix real findings, save the after report, enforce Checkstyle and an 80% branch gate, and refresh the committed JaCoCo report. Run CI on PRs to main and pushes to main. Deploy only after successful main verification using a SHA-identified image and GitHub OIDC, preserving the existing Cloud Run configuration. Document owner setup and the post-merge evidence. Leave both issues open, avoid auto-closing keywords, and leave the merge and release tags to the owner. Use the usage-screen placeholder for unavailable totals.
+
+- **Files.** `pom.xml`, `config/spotbugs/exclude.xml`, `.github/workflows/quality.yml`, `README.md`, `docs/gcp.md`, `docs/ai-usage.md`, `reports/spotbugs/`, `reports/jacoco/`, `reports/ci/README.md`, `src/main/java/com/cvnstack/model/response/StoreSnapshotResponse.java`, `src/main/java/com/cvnstack/model/response/WaitlistDetailResponse.java`, `src/main/java/com/cvnstack/service/PostgresWaitlistStorage.java`, `src/main/java/com/cvnstack/service/StoreSnapshotService.java`, `src/test/java/com/cvnstack/model/EntryTest.java`, `src/test/java/com/cvnstack/model/WaitlistTest.java`, `src/test/java/com/cvnstack/model/response/SnapshotResponseTest.java`.
+- **Verification.** JDK 21.0.12.1, `mvn -B -ntp clean checkstyle:check verify`. All 401 tests passed with zero skips. Checkstyle and configured SpotBugs reported zero violations. JaCoCo covered 316 of 389 branches (81.23%).
+- **Tokens (Ding Wang, this task).** not yet read from the product usage screen
+- **Iteration 2 release totals.** Zengxiaoran Kang — not yet read from the product usage screen. Yoongu Kang — not yet read from the product usage screen. Each teammate can append an update with their actual product usage-screen total. Earlier task entries remain the record of their individual work.

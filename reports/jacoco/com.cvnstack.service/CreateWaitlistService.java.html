@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CreateWaitlistService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.service</a> &gt; <span class="el_source">CreateWaitlistService.java</span></div><h1>CreateWaitlistService.java</h1><pre class="source lang-java linenums">package com.cvnstack.service;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><!-- AI-assisted. --><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CreateWaitlistService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.service</a> &gt; <span class="el_source">CreateWaitlistService.java</span></div><h1>CreateWaitlistService.java</h1><pre class="source lang-java linenums">package com.cvnstack.service;
 
 import com.cvnstack.error.ApiException;
 import com.cvnstack.model.Waitlist;
@@ -29,21 +29,22 @@ public class CreateWaitlistService {
    * Creates a waitlist and returns the persisted value.
    *
    * @param request client settings
+   * @param clientInstance creating client instance id
    * @return stored waitlist
    */
-  public Waitlist createWaitlist(CreateWaitlistRequest request) {
-<span class="fc bfc" id="L35" title="All 6 branches covered.">    if (request == null || request.name() == null || request.name().isBlank()) {</span>
-<span class="fc" id="L36">      throw ApiException.badRequest(&quot;name must not be blank&quot;);</span>
+  public Waitlist createWaitlist(CreateWaitlistRequest request, String clientInstance) {
+<span class="fc bfc" id="L36" title="All 6 branches covered.">    if (request == null || request.name() == null || request.name().isBlank()) {</span>
+<span class="fc" id="L37">      throw ApiException.badRequest(&quot;name must not be blank&quot;);</span>
     }
-<span class="fc bfc" id="L38" title="All 2 branches covered.">    if (request.maxLength() &lt;= 0) {</span>
-<span class="fc" id="L39">      throw ApiException.badRequest(&quot;maxLength must be positive&quot;);</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">    if (request.maxLength() &lt;= 0) {</span>
+<span class="fc" id="L40">      throw ApiException.badRequest(&quot;maxLength must be positive&quot;);</span>
     }
-<span class="fc bfc" id="L41" title="All 2 branches covered.">    if (request.processingTimePerEntryMinutes() &lt;= 0) {</span>
-<span class="fc" id="L42">      throw ApiException.badRequest(&quot;processingTimePerEntryMinutes must be positive&quot;);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">    if (request.processingTimePerEntryMinutes() &lt;= 0) {</span>
+<span class="fc" id="L43">      throw ApiException.badRequest(&quot;processingTimePerEntryMinutes must be positive&quot;);</span>
     }
-<span class="fc" id="L44">    return storage.saveWaitlist(new Waitlist(</span>
-<span class="fc" id="L45">        UUID.randomUUID().toString(), request.name(), request.maxLength(),</span>
-<span class="fc" id="L46">        request.processingTimePerEntryMinutes()));</span>
+<span class="fc" id="L45">    return storage.saveWaitlist(new Waitlist(</span>
+<span class="fc" id="L46">        UUID.randomUUID().toString(), request.name(), request.maxLength(),</span>
+<span class="fc" id="L47">        request.processingTimePerEntryMinutes(), clientInstance));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><!-- AI-assisted. --><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClientInstanceHeader.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.controller</a> &gt; <span class="el_source">ClientInstanceHeader.java</span></div><h1>ClientInstanceHeader.java</h1><pre class="source lang-java linenums">package com.cvnstack.controller;
+
+import com.cvnstack.error.ApiException;
+
+/**
+ * Reads the required {@code X-Client-Instance} header on mutating routes.
+ *
+ * &lt;p&gt;AI-assisted.
+ */
+public final class ClientInstanceHeader {
+
+  /** HTTP header that identifies one running copy of a client. */
+  public static final String NAME = &quot;X-Client-Instance&quot;;
+
+  private ClientInstanceHeader() {}
+
+  /**
+   * Returns a non-blank instance id, or rejects the request.
+   *
+   * @param value header value, possibly missing
+   * @return trimmed instance id
+   */
+  public static String require(String value) {
+<span class="fc bfc" id="L24" title="All 4 branches covered.">    if (value == null || value.isBlank()) {</span>
+<span class="fc" id="L25">      throw ApiException.invalidRequest(&quot;X-Client-Instance must not be blank&quot;);</span>
+    }
+<span class="fc" id="L27">    return value.trim();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

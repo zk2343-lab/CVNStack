@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Entry.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.model</a> &gt; <span class="el_source">Entry.java</span></div><h1>Entry.java</h1><pre class="source lang-java linenums">package com.cvnstack.model;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><!-- AI-assisted. --><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Entry.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.model</a> &gt; <span class="el_source">Entry.java</span></div><h1>Entry.java</h1><pre class="source lang-java linenums">package com.cvnstack.model;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -27,6 +27,8 @@ public final class Entry {
   private final Instant insertedAt;
   private final Instant calledAt;
   private final Instant updatedAt;
+  private final String clientInstance;
+  private final Long serviceDurationMillis;
 
   /**
    * Creates an entry value.
@@ -45,8 +47,8 @@ public final class Entry {
       final int priority,
       final EntryStatus status,
       final Instant insertedAt) {
-<span class="fc" id="L48">    this(id, waitlistId, name, priority, status, insertedAt, null);</span>
-<span class="fc" id="L49">  }</span>
+<span class="fc" id="L50">    this(id, waitlistId, name, priority, status, insertedAt, null);</span>
+<span class="fc" id="L51">  }</span>
 
   /**
    * Creates an entry value including its stored call timestamp.
@@ -67,8 +69,8 @@ public final class Entry {
       final EntryStatus status,
       final Instant insertedAt,
       final Instant calledAt) {
-<span class="fc" id="L70">    this(id, waitlistId, name, priority, status, insertedAt, calledAt, null);</span>
-<span class="fc" id="L71">  }</span>
+<span class="fc" id="L72">    this(id, waitlistId, name, priority, status, insertedAt, calledAt, null);</span>
+<span class="fc" id="L73">  }</span>
 
   /**
    * Creates an entry including the database write timestamp.
@@ -90,23 +92,86 @@ public final class Entry {
       final EntryStatus status,
       final Instant insertedAt,
       final Instant calledAt,
-<span class="fc" id="L93">      final Instant updatedAt) {</span>
-<span class="fc" id="L94">    this.id = Objects.requireNonNull(id, &quot;id&quot;);</span>
-<span class="fc" id="L95">    this.waitlistId = Objects.requireNonNull(waitlistId, &quot;waitlistId&quot;);</span>
-<span class="fc" id="L96">    this.name = Objects.requireNonNull(name, &quot;name&quot;);</span>
-<span class="pc bpc" id="L97" title="1 of 2 branches missed.">    if (name.isBlank()) {</span>
-<span class="nc" id="L98">      throw new IllegalArgumentException(&quot;name must not be blank&quot;);</span>
+      final Instant updatedAt) {
+<span class="fc" id="L96">    this(id, waitlistId, name, priority, status, insertedAt, calledAt, updatedAt, &quot;test-instance&quot;);</span>
+<span class="fc" id="L97">  }</span>
+
+  /**
+   * Creates an entry including the creating client instance.
+   *
+   * @param id assigned entry identifier
+   * @param waitlistId owning waitlist identifier
+   * @param name entry display name
+   * @param priority urgency from MIN_PRIORITY to MAX_PRIORITY
+   * @param status current lifecycle status
+   * @param insertedAt business insertion time
+   * @param calledAt supplied call time, or null
+   * @param updatedAt database write time, or null before persistence
+   * @param clientInstance creating client instance id
+   */
+  public Entry(
+      final String id,
+      final String waitlistId,
+      final String name,
+      final int priority,
+      final EntryStatus status,
+      final Instant insertedAt,
+      final Instant calledAt,
+      final Instant updatedAt,
+      final String clientInstance) {
+<span class="fc" id="L122">    this(id, waitlistId, name, priority, status, insertedAt, calledAt, updatedAt, clientInstance,</span>
+        null);
+<span class="fc" id="L124">  }</span>
+
+  /**
+   * Creates an entry including its recorded service duration.
+   *
+   * @param id assigned entry identifier
+   * @param waitlistId owning waitlist identifier
+   * @param name entry display name
+   * @param priority urgency tier
+   * @param status current lifecycle status
+   * @param insertedAt business insertion time
+   * @param calledAt supplied call time, or null
+   * @param updatedAt database write time, or null before persistence
+   * @param clientInstance creating client instance id
+   * @param serviceDurationMillis valid completed service duration, or null
+   */
+  public Entry(
+      final String id,
+      final String waitlistId,
+      final String name,
+      final int priority,
+      final EntryStatus status,
+      final Instant insertedAt,
+      final Instant calledAt,
+      final Instant updatedAt,
+      final String clientInstance,
+<span class="fc" id="L150">      final Long serviceDurationMillis) {</span>
+<span class="fc bfc" id="L151" title="All 4 branches covered.">    if (serviceDurationMillis != null &amp;&amp; serviceDurationMillis &lt; 0) {</span>
+<span class="fc" id="L152">      throw new IllegalArgumentException(&quot;serviceDurationMillis must be nonnegative&quot;);</span>
     }
-<span class="fc bfc" id="L100" title="All 4 branches covered.">    if (priority &lt; MIN_PRIORITY || priority &gt; MAX_PRIORITY) {</span>
-<span class="fc" id="L101">      throw new IllegalArgumentException(</span>
+<span class="fc" id="L154">    this.serviceDurationMillis = serviceDurationMillis;</span>
+<span class="fc" id="L155">    this.id = Objects.requireNonNull(id, &quot;id&quot;);</span>
+<span class="fc" id="L156">    this.waitlistId = Objects.requireNonNull(waitlistId, &quot;waitlistId&quot;);</span>
+<span class="fc" id="L157">    this.name = Objects.requireNonNull(name, &quot;name&quot;);</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">    if (name.isBlank()) {</span>
+<span class="fc" id="L159">      throw new IllegalArgumentException(&quot;name must not be blank&quot;);</span>
+    }
+<span class="fc bfc" id="L161" title="All 4 branches covered.">    if (priority &lt; MIN_PRIORITY || priority &gt; MAX_PRIORITY) {</span>
+<span class="fc" id="L162">      throw new IllegalArgumentException(</span>
           &quot;priority must be between &quot; + MIN_PRIORITY + &quot; and &quot; + MAX_PRIORITY);
     }
-<span class="fc" id="L104">    this.priority = priority;</span>
-<span class="fc" id="L105">    this.status = Objects.requireNonNull(status, &quot;status&quot;);</span>
-<span class="fc" id="L106">    this.insertedAt = Objects.requireNonNull(insertedAt, &quot;insertedAt&quot;);</span>
-<span class="fc" id="L107">    this.calledAt = calledAt;</span>
-<span class="fc" id="L108">    this.updatedAt = updatedAt;</span>
-<span class="fc" id="L109">  }</span>
+<span class="fc" id="L165">    this.priority = priority;</span>
+<span class="fc" id="L166">    this.status = Objects.requireNonNull(status, &quot;status&quot;);</span>
+<span class="fc" id="L167">    this.insertedAt = Objects.requireNonNull(insertedAt, &quot;insertedAt&quot;);</span>
+<span class="fc" id="L168">    this.calledAt = calledAt;</span>
+<span class="fc" id="L169">    this.updatedAt = updatedAt;</span>
+<span class="fc" id="L170">    this.clientInstance = Objects.requireNonNull(clientInstance, &quot;clientInstance&quot;);</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">    if (clientInstance.isBlank()) {</span>
+<span class="fc" id="L172">      throw new IllegalArgumentException(&quot;clientInstance must not be blank&quot;);</span>
+    }
+<span class="fc" id="L174">  }</span>
 
   /**
    * Returns the entry identifier.
@@ -114,7 +179,7 @@ public final class Entry {
    * @return id
    */
   public String id() {
-<span class="fc" id="L117">    return id;</span>
+<span class="fc" id="L182">    return id;</span>
   }
 
   /**
@@ -123,7 +188,7 @@ public final class Entry {
    * @return waitlist id
    */
   public String waitlistId() {
-<span class="fc" id="L126">    return waitlistId;</span>
+<span class="fc" id="L191">    return waitlistId;</span>
   }
 
   /**
@@ -132,7 +197,7 @@ public final class Entry {
    * @return name
    */
   public String name() {
-<span class="fc" id="L135">    return name;</span>
+<span class="fc" id="L200">    return name;</span>
   }
 
   /**
@@ -141,7 +206,7 @@ public final class Entry {
    * @return priority
    */
   public int priority() {
-<span class="fc" id="L144">    return priority;</span>
+<span class="fc" id="L209">    return priority;</span>
   }
 
   /**
@@ -150,7 +215,7 @@ public final class Entry {
    * @return status
    */
   public EntryStatus status() {
-<span class="fc" id="L153">    return status;</span>
+<span class="fc" id="L218">    return status;</span>
   }
 
   /**
@@ -159,7 +224,7 @@ public final class Entry {
    * @return inserted at
    */
   public Instant insertedAt() {
-<span class="fc" id="L162">    return insertedAt;</span>
+<span class="fc" id="L227">    return insertedAt;</span>
   }
 
   /**
@@ -168,7 +233,7 @@ public final class Entry {
    * @return call time, or null when no call time is recorded
    */
   public Instant calledAt() {
-<span class="fc" id="L171">    return calledAt;</span>
+<span class="fc" id="L236">    return calledAt;</span>
   }
 
   /**
@@ -177,7 +242,25 @@ public final class Entry {
    * @return database timestamp, or null before persistence
    */
   public Instant updatedAt() {
-<span class="fc" id="L180">    return updatedAt;</span>
+<span class="fc" id="L245">    return updatedAt;</span>
+  }
+
+  /**
+   * Returns the client instance that created this entry.
+   *
+   * @return client instance id
+   */
+  public String clientInstance() {
+<span class="fc" id="L254">    return clientInstance;</span>
+  }
+
+  /**
+   * Returns the recorded duration of completed service, or null when unavailable.
+   *
+   * @return service duration in milliseconds
+   */
+  public Long serviceDurationMillis() {
+<span class="fc" id="L263">    return serviceDurationMillis;</span>
   }
 
   /**
@@ -187,7 +270,9 @@ public final class Entry {
    * @return new entry value
    */
   public Entry withStatus(final EntryStatus newStatus) {
-<span class="fc" id="L190">    return new Entry(id, waitlistId, name, priority, newStatus, insertedAt, calledAt, updatedAt);</span>
+<span class="fc" id="L273">    return new Entry(</span>
+        id, waitlistId, name, priority, newStatus, insertedAt, calledAt, updatedAt,
+        clientInstance, serviceDurationMillis);
   }
 
   /**
@@ -197,30 +282,36 @@ public final class Entry {
    * @return new entry value
    */
   public Entry withPriority(final int newPriority) {
-<span class="fc" id="L200">    return new Entry(id, waitlistId, name, newPriority, status, insertedAt, calledAt, updatedAt);</span>
+<span class="fc" id="L285">    return new Entry(</span>
+        id, waitlistId, name, newPriority, status, insertedAt, calledAt, updatedAt,
+        clientInstance, serviceDurationMillis);
   }
 
   @Override
   public boolean equals(final Object other) {
-<span class="fc bfc" id="L205" title="All 2 branches covered.">    if (this == other) {</span>
-<span class="fc" id="L206">      return true;</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">    if (this == other) {</span>
+<span class="fc" id="L293">      return true;</span>
     }
-<span class="pc bpc" id="L208" title="1 of 2 branches missed.">    if (!(other instanceof Entry entry)) {</span>
-<span class="nc" id="L209">      return false;</span>
+<span class="pc bpc" id="L295" title="1 of 2 branches missed.">    if (!(other instanceof Entry entry)) {</span>
+<span class="nc" id="L296">      return false;</span>
     }
-<span class="fc bfc" id="L211" title="All 2 branches covered.">    return priority == entry.priority</span>
-<span class="pc bpc" id="L212" title="1 of 2 branches missed.">        &amp;&amp; id.equals(entry.id)</span>
-<span class="pc bpc" id="L213" title="1 of 2 branches missed.">        &amp;&amp; waitlistId.equals(entry.waitlistId)</span>
-<span class="pc bpc" id="L214" title="1 of 4 branches missed.">        &amp;&amp; name.equals(entry.name)</span>
+<span class="fc bfc" id="L298" title="All 2 branches covered.">    return priority == entry.priority</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">        &amp;&amp; id.equals(entry.id)</span>
+<span class="fc bfc" id="L300" title="All 2 branches covered.">        &amp;&amp; waitlistId.equals(entry.waitlistId)</span>
+<span class="fc bfc" id="L301" title="All 4 branches covered.">        &amp;&amp; name.equals(entry.name)</span>
         &amp;&amp; status == entry.status
-<span class="pc bpc" id="L216" title="1 of 2 branches missed.">        &amp;&amp; insertedAt.equals(entry.insertedAt)</span>
-<span class="fc bfc" id="L217" title="All 2 branches covered.">        &amp;&amp; Objects.equals(calledAt, entry.calledAt)</span>
-<span class="fc bfc" id="L218" title="All 2 branches covered.">        &amp;&amp; Objects.equals(updatedAt, entry.updatedAt);</span>
+<span class="fc bfc" id="L303" title="All 2 branches covered.">        &amp;&amp; insertedAt.equals(entry.insertedAt)</span>
+<span class="fc bfc" id="L304" title="All 2 branches covered.">        &amp;&amp; Objects.equals(calledAt, entry.calledAt)</span>
+<span class="fc bfc" id="L305" title="All 2 branches covered.">        &amp;&amp; Objects.equals(updatedAt, entry.updatedAt)</span>
+<span class="fc bfc" id="L306" title="All 2 branches covered.">        &amp;&amp; clientInstance.equals(entry.clientInstance)</span>
+<span class="fc bfc" id="L307" title="All 2 branches covered.">        &amp;&amp; Objects.equals(serviceDurationMillis, entry.serviceDurationMillis);</span>
   }
 
   @Override
   public int hashCode() {
-<span class="fc" id="L223">    return Objects.hash(id, waitlistId, name, priority, status, insertedAt, calledAt, updatedAt);</span>
+<span class="fc" id="L312">    return Objects.hash(</span>
+<span class="fc" id="L313">        id, waitlistId, name, priority, status, insertedAt, calledAt, updatedAt, clientInstance,</span>
+        serviceDurationMillis);
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
