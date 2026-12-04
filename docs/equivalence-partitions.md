@@ -62,10 +62,11 @@ These rows describe outputs and persisted effects derived from internal completi
 | ID | History or state | Equivalence class and representatives | Expected result | Test |
 | --- | --- | --- | --- | --- |
 | EN-05 | No samples | One or two ahead, configured time 5 minutes | Estimate 5 or 10 minutes | `WaitEstimateTest#usesFallbackWhenThereAreNoSamples` (model), `EntryRulesServiceTest#ranksAndEstimatesUsingModel` (service), `ReadPathApiTest#getWaitingEntries` (HTTP) |
-| EN-06 | One or more samples | One 40-second sample with one ahead. Two samples totaling 80 seconds with three ahead | Cumulative mean times entries ahead, rounded up to 1 and 2 minutes respectively | `WaitEstimateTest#usesCumulativeHistoryAndRoundsUpOnlyAtTheEnd` (model), `ReadPathApiTest#completionChangesEstimatesOnEveryWaitingResponseIncludingCachedEntries` (HTTP, first case and fresh estimates across GET, add, and PATCH) |
+| EN-06 | One or more samples | One 40-second sample with one ahead. Two samples totaling 80 seconds with two or three ahead | Cumulative mean times entries ahead, rounded up to 1 minute in the first case and 2 minutes in the others | `WaitEstimateTest#usesCumulativeHistoryAndRoundsUpOnlyAtTheEnd` (model), `EntryRulesServiceTest#usesRecordedHistoryForRankedWaitingEntries` (service), `ReadPathApiTest#completionChangesEstimatesOnEveryWaitingResponseIncludingCachedEntries` (HTTP, first case and fresh estimates across GET, add, and PATCH) |
 | EN-07 | Rounding boundary | Three ahead, three samples totaling 60,000 or 60,001 ms | 1 minute at the exact boundary and 2 minutes immediately above it | `WaitEstimateTest#usesCumulativeHistoryAndRoundsUpOnlyAtTheEnd` (model) |
 | EN-08 | Numeric saturation and intermediate overflow | Two ahead and fallback `Integer.MAX_VALUE`, or one sample totaling `Long.MAX_VALUE`. Also two ahead with total and count both `Long.MAX_VALUE` | First two estimates cap at 2,147,483,647 minutes. Large total and count still produce 1 minute in the third case | `WaitEstimateTest#avoidsOverflowInIntermediateArithmeticAndCapsTheResult` (model) |
-| PA-14 | Completion accounting | Repeated PATCH to SERVED and concurrent completions | One sample per completed entry. Deletion preserves accumulated history | `ReadPathApiTest#completionChangesEstimatesOnEveryWaitingResponseIncludingCachedEntries`, `PostgresWaitlistStorageTest#concurrentCompletionsRecordEachEntryOnceAndKeepHistoryAfterDeletion` |
+| PA-14 | Completion accounting | Repeated PATCH to SERVED and concurrent completions | One sample per completed entry. Deletion preserves accumulated history. | `ReadPathApiTest#completionChangesEstimatesOnEveryWaitingResponseIncludingCachedEntries`, `PostgresWaitlistStorageTest#concurrentCompletionsRecordEachEntryOnceAndKeepHistoryAfterDeletion` |
+| PA-15 | Completion history after Redis invalidation | Complete a 40-second sample, invalidate the payload and order, then read the served and waiting entries | Redis rebuilds the completed payload and waiting order. The estimate for one entry ahead remains 1 minute | `ReadPathApiTest#completionChangesEstimatesOnEveryWaitingResponseIncludingCachedEntries` |
 
 ## POST /waitlists/{id}/serve-next
 
@@ -109,18 +110,18 @@ HTTP receiver with private delivery addresses enabled for the test.
 
 | ID | Input or precondition | Class and representatives | Expected result | Test |
 | --- | --- | --- | --- | --- |
-| WH-01 | Existing waitlist and nonblank client header | Valid `http://127.0.0.1:<port>`, then the same URL with `/replacement` | 200 with waitlist ID and URL. A new registration replaces the stored URL | `WebhookApiTest#registrationReplacesUrlAndRejectsInvalidRequests` |
-| WH-02 | URL syntax and scheme | Invalid `ftp://example.test/a`, `http://`, `http://bad host` | 400 `INVALID_REQUEST` | `WebhookApiTest#registrationReplacesUrlAndRejectsInvalidRequests` |
-| WH-03 | URL field | Invalid omitted, null, empty string, or single space | 400 `INVALID_REQUEST`. The registered URL is preserved | `WebhookApiTest#registrationReplacesUrlAndRejectsInvalidRequests` |
-| WH-04 | Waitlist ID and valid URL | Well-formed UUID for an absent waitlist | 404 `NOT_FOUND` | `WebhookApiTest#registrationReplacesUrlAndRejectsInvalidRequests` |
+| WH-01 | Existing waitlist and nonblank client header | Valid `http://127.0.0.1:<port>`, then the same URL with `/replacement` | 200 with waitlist ID and URL. A new registration replaces the stored URL | `WebhookApiTest#registrationReplacesUrlAndRejectsInvalidRequests`, `WaitlistWebhookServiceTest#registersHttpAndHttpsUrls` |
+| WH-02 | URL syntax and scheme | Invalid `ftp://example.test/a`, `http://`, `http://bad host` | 400 `INVALID_REQUEST` | `WebhookApiTest#registrationReplacesUrlAndRejectsInvalidRequests`, `WaitlistWebhookServiceTest#rejectsInvalidUrlsBeforeAccessingStorage` |
+| WH-03 | URL field | Invalid omitted, null, empty string, or single space | 400 `INVALID_REQUEST`. The registered URL is preserved | `WebhookApiTest#registrationReplacesUrlAndRejectsInvalidRequests`, `WaitlistWebhookServiceTest#rejectsInvalidUrlsBeforeAccessingStorage` |
+| WH-04 | Waitlist ID and valid URL | Well-formed UUID for an absent waitlist | 404 `NOT_FOUND` | `WebhookApiTest#registrationReplacesUrlAndRejectsInvalidRequests`, `WaitlistWebhookServiceTest#returnsNotFoundWhenWaitlistDoesNotExist` |
 
 ## Webhook delivery side effects
 
 | ID | Mutation or receiver state | Representative case | Expected result | Test |
 | --- | --- | --- | --- | --- |
-| WD-01 | Registered receiver accepts JSON POST | Committed priority PATCH, serve-next, SERVED PATCH, and DELETE. Entry creator is `entry-creator` and mutation caller is `cli-1` | Receiver returns 204. Each event contains exactly `waitlistId`, `entryId`, `status`, and the initiating `clientInstance` (`cli-1`) | `WebhookApiTest#committedMutationsDeliverExactlyTheEventFields` |
+| WD-01 | Registered receiver accepts JSON POST | Committed priority PATCH, serve-next, SERVED PATCH, and DELETE. Entry creator is `entry-creator` and mutation caller is `cli-1` | Receiver returns 204. Each event contains exactly `waitlistId`, `entryId`, `status`, and the initiating `clientInstance` (`cli-1`) | `WebhookApiTest#committedMutationsDeliverExactlyTheEventFields`, `PatchEntryServiceTest#allowedTransitionSetsCalledAtAndUsesDatabaseTimestamp` |
 | WD-02 | Registered receiver rejects delivery | Receiver returns 503 after serve-next | Original API response stays 200 and the persisted entry remains CALLED | `WebhookApiTest#receiverFailureLeavesMutationSuccessful` |
-| WD-03 | No committed change | Empty serve-next, no-op or invalid PATCH, missing PATCH or DELETE, rolled-back DELETE | No event received | `WebhookApiTest#emptyNoOpInvalidAndMissingMutationsEmitNothing`, `WebhookApiTest#rolledBackDeleteEmitsNothing` |
+| WD-03 | No committed change | Empty serve-next, no-op or invalid PATCH, missing PATCH or DELETE, rolled-back DELETE | No event received | `WebhookApiTest#emptyNoOpInvalidAndMissingMutationsEmitNothing`, `WebhookApiTest#rolledBackDeleteEmitsNothing`, `PatchEntryServiceTest#repeatedValuesNeverWrite` |
 
 ## URL routing
 
@@ -146,7 +147,24 @@ literal URL with the indicated verb and checks the framework response path and s
 | CI-03 | Valid create | Surrounding whitespace in `"  new-creator  "` | 200 and storage receives trimmed `new-creator` | `CreateWaitlistControllerTest#validPostReturns200WithGeneratedIdAndSettings` (HTTP and persistence argument) |
 | CI-04 | Entry previously created by `cli-1` | PATCH as another nonblank identifier, `another-client` | 200 and stored creator remains `cli-1` | `StoreConsistencyTest#addPatchDeleteAndServeNextKeepRedisAlignedWithPostgres` |
 | CI-05 | Valid GET resource | No client header | 200 | `WaitlistQueryControllerTest#emptyWaitlistReturns200WithNoEntries`, `ReadPathApiTest#getWaitlistReturnsEntriesInRankOrder`, `ReadPathApiTest#getWaitingEntries` |
+| CI-06 | Entry creator differs from mutation caller | Entry created by `entry-creator` and mutated by `cli-1` | Webhook POST identifies `cli-1` as the initiating client instance | `WebhookApiTest#committedMutationsDeliverExactlyTheEventFields`, `PatchEntryServiceTest#allowedTransitionSetsCalledAtAndUsesDatabaseTimestamp` |
 
 The header identifies the creating instance and satisfies the write precondition. The service
 accepts nonblank values without a registry or ownership check.
 
+## Unit-level partitions
+
+| Unit | Input or state class | Representative cases | Expected behavior | Test methods |
+| --- | --- | --- | --- | --- |
+| WaitEstimate | Applicable with no samples | Two ahead, five configured minutes | 10 minutes | `WaitEstimateTest#usesFallbackWhenThereAreNoSamples` |
+| WaitEstimate | Applicable with samples | Three ahead with three samples totaling 60,000 or 60,001 ms | Round the final estimate up to one or two minutes | `WaitEstimateTest#usesCumulativeHistoryAndRoundsUpOnlyAtTheEnd` |
+| WaitEstimate | Extreme valid totals or counts | Maximum fallback or history total with two ahead, including a maximum sample count | Cap at the API integer maximum when needed and avoid intermediate overflow | `WaitEstimateTest#avoidsOverflowInIntermediateArithmeticAndCapsTheResult` |
+| WaitEstimate | Zero, absent, or negative entries ahead | Zero, empty, and minus one with and without history | Return zero, return empty, or throw `IllegalArgumentException`, respectively | `WaitEstimateTest#returnsZeroForFirstAndEmptyForNonWaitingEntries`, `WaitEstimateTest#rejectsNegativeEntriesAhead` |
+| WaitingOrder | Waiting entries with different or equal priorities | Priority five versus one, or equal priority with different insertion times | Higher priority first, with earlier insertion breaking ties | `WaitingOrderTest#higherPriorityRanksBeforeLowerPriority`, `WaitingOrderTest#earlierInsertionBreaksPriorityTies` |
+| WaitingOrder | Waiting and non-waiting entries | Waiting target among mixed statuses, or a non-waiting target | Exclude non-waiting entries and return one-based position only for waiting targets | `WaitingOrderTest#nonWaitingEntriesAreExcludedFromRank`, `WaitingOrderTest#positionIsOneBasedAmongWaitingEntries`, `WaitingOrderTest#positionEmptyWhenNotWaiting` |
+| EntryTransitions | Allowed and disallowed status pairs | WAITING to CALLED or CANCELLED, CALLED to SERVED or CANCELLED, same status, skipped step, or terminal origin | Accept the allowed transitions and reject the remaining pairs | `EntryTransitionsTest#allowsWaitingToCalledAndCancelled`, `EntryTransitionsTest#allowsCalledToServedAndCancelled`, `EntryTransitionsTest#rejectsIllegalTransitions` |
+| EntryTransitions | Active or terminal entry | WAITING and CALLED versus SERVED and CANCELLED | Allow priority changes only while active | `EntryTransitionsTest#priorityChangeOnlyWhileActive` |
+| WaitlistWebhookService | Valid callback URL with an existing or missing waitlist | HTTP with explicit port, HTTPS with a query, or a valid URL for a missing waitlist | Return saved registration or report `NOT_FOUND` | `WaitlistWebhookServiceTest#registersHttpAndHttpsUrls`, `WaitlistWebhookServiceTest#returnsNotFoundWhenWaitlistDoesNotExist` |
+| WaitlistWebhookService | Invalid callback URL | Null, empty, blank, malformed, unsupported scheme, missing host, user info, fragment, or port outside 1–65535 | Report `INVALID_REQUEST` before accessing storage | `WaitlistWebhookServiceTest#rejectsInvalidUrlsBeforeAccessingStorage` |
+| Waitlist | Negative completion aggregates | Duration −1 with count zero, or duration zero with count −1 | Throw `IllegalArgumentException` | `WaitlistTest#rejectsNegativeServedStatistics` |
+| Entry | Absent or present service duration | Null, zero, 40 ms, and minus one | Preserve null and nonnegative values and throw `IllegalArgumentException` for negative duration | `EntryTest#rejectsNegativeServiceDurationAndAllowsMissingOrNonnegativeDuration` |

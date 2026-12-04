@@ -110,6 +110,7 @@ class ReadPathApiTest {
         UUID.randomUUID().toString(), "Support", 10, 5));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void getWaitlistReturnsEntriesInRankOrder() {
     Entry normal = addEntry("Alice", 1, T0);
@@ -133,6 +134,7 @@ class ReadPathApiTest {
         .body("entries[2].estimatedWaitTimeMinutes", nullValue());
   }
 
+  // Exercises completion accounting in PostgreSQL and Redis write-through and rebuild.
   @Test
   void completionChangesEstimatesOnEveryWaitingResponseIncludingCachedEntries() {
     Entry normal = addEntry("Alice", 1, T0);
@@ -155,11 +157,29 @@ class ReadPathApiTest {
           .then().statusCode(200).body("status", equalTo("SERVED"))
           .body("position", nullValue()).body("estimatedWaitTimeMinutes", nullValue());
     }
-    assertEquals(1, storage.findWaitlistById(waitlist.id()).orElseThrow().servedSampleCount());
+    Waitlist completed = storage.findWaitlistById(waitlist.id()).orElseThrow();
+    assertEquals(1, completed.servedSampleCount());
+    assertEquals(40_000, completed.totalServedDurationMillis());
+    Entry served = storage.findEntry(waitlist.id(), called.id()).orElseThrow();
+    assertEquals(40_000L, served.serviceDurationMillis());
+    assertEquals(served, cache.findEntry(waitlist.id(), called.id()).orElseThrow());
 
     givenClient(port).get(entryPath, waitlist.id(), normal.id())
         .then().statusCode(200).body("position", equalTo(2))
         .body("estimatedWaitTimeMinutes", equalTo(1));
+
+    cache.invalidateWaitlist(waitlist.id());
+    assertTrue(cache.findWaitingOrder(waitlist.id()).isEmpty());
+    assertTrue(cache.findEntry(waitlist.id(), called.id()).isEmpty());
+    givenClient(port).get(entryPath, waitlist.id(), called.id())
+        .then().statusCode(200).body("status", equalTo("SERVED"))
+        .body("estimatedWaitTimeMinutes", nullValue());
+    assertEquals(served, cache.findEntry(waitlist.id(), called.id()).orElseThrow());
+    givenClient(port).get(entryPath, waitlist.id(), normal.id())
+        .then().statusCode(200).body("position", equalTo(2))
+        .body("estimatedWaitTimeMinutes", equalTo(1));
+    assertEquals(normal.id(), cache.findWaitingOrder(waitlist.id()).orElseThrow().getLast());
+
     givenClient(port).get("/waitlists/{id}", waitlist.id())
         .then().statusCode(200).body("processingTimePerEntryMinutes", equalTo(5))
         .body("entries[0].estimatedWaitTimeMinutes", equalTo(0))
@@ -179,6 +199,7 @@ class ReadPathApiTest {
         .body("estimatedWaitTimeMinutes", equalTo(1));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
 
   void getWaitlistMissingReturns404() {
@@ -189,6 +210,7 @@ class ReadPathApiTest {
         .body("message", equalTo("Waitlist does not exist"));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void getWaitlistInvalidIdReturns400() {
     given().port(port)
@@ -198,6 +220,7 @@ class ReadPathApiTest {
   }
 
   // getEntry test
+  // Exercises PostgreSQL and Redis.
   @Test
   void getWaitingEntries() {
     Entry normal = addEntry("Desktop", Entry.DEFAULT_PRIORITY, T0);
@@ -238,6 +261,7 @@ class ReadPathApiTest {
     assertEquals(Optional.of(urgent), storage.findEntry(waitlist.id(), urgent.id()));
   }
 
+  // Exercises PostgreSQL and Redis.
   @ParameterizedTest
   @EnumSource(value = EntryStatus.class, names = {"CALLED", "SERVED", "CANCELLED"})
   void getNonWaitingEntry(EntryStatus status) {
@@ -255,6 +279,7 @@ class ReadPathApiTest {
     assertEquals(Optional.of(entry), storage.findEntry(waitlist.id(), entry.id()));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void getMissingWaitlist() {
     given().port(port)
@@ -264,6 +289,7 @@ class ReadPathApiTest {
         .body("error", equalTo("NOT_FOUND"));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void getMissingEntry() {
     given().port(port)
@@ -273,6 +299,7 @@ class ReadPathApiTest {
         .body("error", equalTo("NOT_FOUND"));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void getEntryFromAnotherWaitlist() {
     Entry entry = addEntry("Desktop", 1, T0);
@@ -287,6 +314,7 @@ class ReadPathApiTest {
     assertEquals(Optional.of(entry), storage.findEntry(waitlist.id(), entry.id()));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void getEntryWithInvalidIds() {
     given().port(port)
@@ -302,6 +330,7 @@ class ReadPathApiTest {
   }
 
   // serveNext test
+  // Exercises PostgreSQL and Redis.
   @Test
   void serveNextUpdatesDatabaseAndWritesCacheThrough() {
     Entry normal = addEntry("Desktop", 1, T0);
@@ -339,6 +368,7 @@ class ReadPathApiTest {
         .body("estimatedWaitTimeMinutes", equalTo(0));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void serveNextUsesInsertionOrderForEqualPriority() {
     Entry late = addEntry("Late", 3, T0.plusSeconds(1));
@@ -366,6 +396,7 @@ class ReadPathApiTest {
     assertEquals(0, storage.countWaitingEntries(waitlist.id()));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void serveNextOnEmptyWaitlist() {
     cache.replaceWaitingOrder(waitlist.id(), List.of());
@@ -379,6 +410,7 @@ class ReadPathApiTest {
     assertEquals(Optional.of(List.of()), cache.findWaitingOrder(waitlist.id()));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void serveNextOnMissingWaitlist() {
     givenClient(port)
@@ -387,6 +419,7 @@ class ReadPathApiTest {
         .body("error", equalTo("NOT_FOUND"));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void serveNextWithInvalidId() {
     givenClient(port)

@@ -148,6 +148,9 @@ public final class Entry {
       final Instant updatedAt,
       final String clientInstance,
       final Long serviceDurationMillis) {
+    if (serviceDurationMillis != null && serviceDurationMillis < 0) {
+      throw new IllegalArgumentException("serviceDurationMillis must be nonnegative");
+    }
     this.serviceDurationMillis = serviceDurationMillis;
     this.id = Objects.requireNonNull(id, "id");
     this.waitlistId = Objects.requireNonNull(waitlistId, "waitlistId");

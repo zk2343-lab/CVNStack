@@ -97,6 +97,7 @@ class StoreConsistencyTest {
         UUID.randomUUID().toString(), "Support-" + UUID.randomUUID(), 10, 5));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void debugStoresExposesPostgresRowsAndRedisKeys() {
     givenClient(port)
@@ -107,6 +108,7 @@ class StoreConsistencyTest {
         .body("entries.size()", equalTo(0));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void wipeStoresClearsPostgresRowsAndRedisKeys() {
     givenClient(port).contentType("application/json")
@@ -127,6 +129,7 @@ class StoreConsistencyTest {
         .body("redis.size()", equalTo(0));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void addPatchDeleteAndServeNextKeepRedisAlignedWithPostgres() {
     String normalId = givenClient(port).contentType("application/json")
@@ -191,6 +194,7 @@ class StoreConsistencyTest {
     assertEquals(Optional.of(List.of()), cache.findWaitingOrder(waitlist.id()));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void delayedOlderPatchWriteDoesNotOverwriteNewerCache() {
     String normalId = givenClient(port).contentType("application/json")
@@ -227,6 +231,7 @@ class StoreConsistencyTest {
     assertEquals(Optional.of(List.of(urgentId, normalId)), cache.findWaitingOrder(waitlist.id()));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void missingRankAndEntryKeysAreRebuiltFromPostgresBeforeTheResponse() {
     Entry normal = addEntry("Alice", 1, T0);
@@ -246,6 +251,7 @@ class StoreConsistencyTest {
         cache.findWaitingOrder(waitlist.id()));
   }
 
+  // Exercises PostgreSQL and Redis.
   @Test
   void overlappingServeNextClaimsTwoEntriesOrOneEntryAnd204() throws Exception {
     Entry first = addEntry("Alice", 5, T0);

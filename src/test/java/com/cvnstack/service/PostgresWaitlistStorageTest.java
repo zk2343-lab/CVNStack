@@ -84,6 +84,7 @@ class PostgresWaitlistStorageTest {
     jdbc.execute("TRUNCATE entries, waitlists");
   }
 
+  // Exercises PostgreSQL.
   @Test
   void malformedWaitlistIdsAreBadRequestsAcrossStoragePaths() {
     String entryId = UUID.randomUUID().toString();
@@ -108,6 +109,7 @@ class PostgresWaitlistStorageTest {
     }
   }
 
+  // Exercises PostgreSQL.
   @Test
   void malformedEntryIdsAreBadRequestsAcrossStoragePaths() {
     Waitlist waitlist = storage.saveWaitlist(waitlist(2));
@@ -127,6 +129,7 @@ class PostgresWaitlistStorageTest {
     assertTrue(storage.findEntriesByWaitlistId(waitlist.id()).isEmpty());
   }
 
+  // Exercises PostgreSQL.
   @Test
   void validMissingIdsRemainEmptyAndServicesReturnNotFound() {
     String missingId = UUID.randomUUID().toString();
@@ -145,6 +148,7 @@ class PostgresWaitlistStorageTest {
     assertEquals(HttpStatus.NOT_FOUND, missingEntry.status());
   }
 
+  // Exercises PostgreSQL.
   @Test
   void migrationRunsOnceAndWaitlistUpsertsById() {
     Waitlist waitlist = waitlist(3);
@@ -159,6 +163,7 @@ class PostgresWaitlistStorageTest {
     assertEquals(4, flyway.info().applied().length);
   }
 
+  // Exercises PostgreSQL.
   @Test
   void twoClientInstancesStayDistinctOnOneWaitlist() {
     Waitlist waitlist = storage.saveWaitlist(
@@ -177,6 +182,7 @@ class PostgresWaitlistStorageTest {
         storage.findEntry(waitlist.id(), second.id()).orElseThrow().clientInstance());
   }
 
+  // Exercises PostgreSQL.
   @Test
   void duplicateNameIsConflictOnInsertAndUpdate() {
     Waitlist first = storage.saveWaitlist(waitlist(3));
@@ -189,6 +195,7 @@ class PostgresWaitlistStorageTest {
     assertEquals(Optional.of(second), storage.findWaitlistById(second.id()));
   }
 
+  // Exercises PostgreSQL.
   @Test
   void entryRoundTripUsesDatabaseWriteTimeAndInsertIsNotAnUpsert() {
     Waitlist waitlist = storage.saveWaitlist(waitlist(3));
@@ -207,6 +214,7 @@ class PostgresWaitlistStorageTest {
     assertEquals(stored.name(), sameName.name());
   }
 
+  // Exercises PostgreSQL.
   @Test
   void concurrentCompletionsRecordEachEntryOnceAndKeepHistoryAfterDeletion() throws Exception {
     Waitlist waitlist = storage.saveWaitlist(waitlist(5));
@@ -240,6 +248,7 @@ class PostgresWaitlistStorageTest {
         UUID.randomUUID().toString(), "Other", 5, 5)).servedSampleCount());
   }
 
+  // Exercises PostgreSQL.
   @Test
   void aggregateOverflowRollsBackTheEntryUpdate() {
     Waitlist waitlist = storage.saveWaitlist(waitlist(2));
@@ -261,6 +270,7 @@ class PostgresWaitlistStorageTest {
     assertEquals(1, unchanged.servedSampleCount());
   }
 
+  // Exercises PostgreSQL.
   @Test
   void skipsSamplesForCancellationsAndInvalidCallTimes() {
     Waitlist waitlist = storage.saveWaitlist(waitlist(3));
@@ -286,6 +296,7 @@ class PostgresWaitlistStorageTest {
     assertEquals(0, unchanged.servedSampleCount());
   }
 
+  // Exercises PostgreSQL.
   @Test
   void existingServedRowsStartWithoutRecordedSamples() {
     Flyway.configure().dataSource(flyway.getConfiguration().getDataSource())
@@ -338,6 +349,7 @@ class PostgresWaitlistStorageTest {
     }
   }
 
+  // Exercises PostgreSQL.
   @Test
 
   void conditionalCallPreservesInsertionTimeAndRetainsCalledEntry() {
@@ -357,6 +369,7 @@ class PostgresWaitlistStorageTest {
     assertEquals(0, storage.countWaitingEntries(waitlist.id()));
   }
 
+  // Exercises PostgreSQL.
   @Test
   void competingPatchesCannotBothOverwriteTheSameObservedRow() throws Exception {
     Waitlist waitlist = storage.saveWaitlist(waitlist(3));
@@ -379,6 +392,7 @@ class PostgresWaitlistStorageTest {
     }
   }
 
+  // Exercises PostgreSQL.
   @Test
   void conditionalPatchUsesDatabaseTimeAndRejectsStaleStatusAndPriority() {
     Waitlist waitlist = storage.saveWaitlist(waitlist(3));
@@ -402,6 +416,7 @@ class PostgresWaitlistStorageTest {
     assertTrue(storage.updateEntryIfUnchanged(served, served).isEmpty());
   }
 
+  // Exercises PostgreSQL.
   @ParameterizedTest
   @EnumSource(EntryStatus.class)
   void deleteAndFindAreScopedToWaitlist(EntryStatus status) {
@@ -415,6 +430,7 @@ class PostgresWaitlistStorageTest {
     assertTrue(storage.deleteEntry(waitlist.id(), stored.id()).isEmpty());
   }
 
+  // Exercises PostgreSQL.
   @Test
   void databaseRejectsInvalidPriorityAndMissingParent() {
     Waitlist waitlist = storage.saveWaitlist(waitlist(3));
@@ -434,6 +450,7 @@ class PostgresWaitlistStorageTest {
         UUID.fromString(waitlist.id())));
   }
 
+  // Exercises PostgreSQL.
   @Test
   void capacityIncludesCalledButExcludesTerminalEntries() {
     Waitlist waitlist = storage.saveWaitlist(waitlist(2));
@@ -454,6 +471,7 @@ class PostgresWaitlistStorageTest {
     assertEquals(HttpStatus.NOT_FOUND, missing.status());
   }
 
+  // Exercises PostgreSQL.
   @Test
   void competingInsertsCannotExceedCapacity() throws Exception {
     Waitlist waitlist = storage.saveWaitlist(waitlist(1));

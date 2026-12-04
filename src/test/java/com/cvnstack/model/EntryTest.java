@@ -15,6 +15,19 @@ import org.junit.jupiter.api.Test;
  */
 class EntryTest {
 
+  @Test
+  void rejectsNegativeServiceDurationAndAllowsMissingOrNonnegativeDuration() {
+    assertThrows(IllegalArgumentException.class, () -> entryWithDuration(-1L));
+    assertNull(entryWithDuration(null).serviceDurationMillis());
+    assertEquals(0L, entryWithDuration(0L).serviceDurationMillis());
+    assertEquals(40L, entryWithDuration(40L).serviceDurationMillis());
+  }
+
+  private static Entry entryWithDuration(Long duration) {
+    return new Entry("e", "wl", "Alice", 1, EntryStatus.SERVED, Instant.EPOCH,
+        null, null, "client", duration);
+  }
+
   private static final Instant T0 = Instant.parse("2026-01-01T00:00:00Z");
 
   @Test

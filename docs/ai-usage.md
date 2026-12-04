@@ -835,3 +835,20 @@ Git merges this file with the union driver, so two entries appended at the end b
 - **Files.** `docs/equivalence-partitions.md`, `docs/ai-usage.md`, `src/test/java/com/cvnstack/controller/ClientInstanceControllerTest.java`, `src/test/java/com/cvnstack/controller/WebhookApiTest.java`.
 - **Verification.** On JDK 21, `mvn test` ran 363 tests with zero failures, errors, or skips. `mvn checkstyle:check` reported zero violations.
 - **Tokens.** 7,458,478(Obtained from Codex CLI token usage report)
+
+### Issue 50 — Class tests and PostgreSQL/Redis/webhook integration tests
+
+- **Completed.** 2026-12-03
+- **Tool.** Codex
+- **Source.** https://openai.com/codex/
+- **Purpose.** Cover Iteration 2 service behavior and completion-history cache rebuild, enforce nonnegative model invariants, and map tests to the existing partition documentation.
+- **Prompt.**
+
+  > Implement Issue #50 on a branch based on the latest main. Check whether PR #60 has merged, preserve its partition documentation, and inspect existing coverage before adding tests.
+  > Add only the gaps in class tests, PostgreSQL/Redis cache consistency, and external-resource tests using a local webhook receiver. Preserve successful mutation responses when delivery fails. Name the resource in each external test comment.
+  > Add focused partitions for WaitEstimate, WaitingOrder, EntryTransitions, and webhook validation with exact test names. Reject negative Waitlist aggregate fields, negative present Entry duration, and negative present entriesAhead with IllegalArgumentException. Preserve the schema and API contracts.
+  > Run mvn test and mvn checkstyle:check on JDK 21, report results and gaps, and leave the PR ready for review without merging.
+
+- **Files.** `docs/ai-usage.md`, `docs/equivalence-partitions.md`, `src/main/java/com/cvnstack/model/Entry.java`, `src/main/java/com/cvnstack/model/WaitEstimate.java`, `src/main/java/com/cvnstack/model/Waitlist.java`, `src/test/java/com/cvnstack/controller/ReadPathApiTest.java`, `src/test/java/com/cvnstack/controller/WebhookApiTest.java`, `src/test/java/com/cvnstack/model/EntryTest.java`, `src/test/java/com/cvnstack/model/WaitEstimateTest.java`, `src/test/java/com/cvnstack/model/WaitlistTest.java`, `src/test/java/com/cvnstack/service/EntryRulesServiceTest.java`, `src/test/java/com/cvnstack/service/PatchEntryServiceTest.java`, `src/test/java/com/cvnstack/service/PostgresWaitlistStorageTest.java`, `src/test/java/com/cvnstack/service/RedisCacheStorageTest.java`, `src/test/java/com/cvnstack/service/StoreConsistencyTest.java`, `src/test/java/com/cvnstack/service/WaitlistWebhookServiceTest.java`.
+- **Verification.** JDK 21.0.12.1. Maven ran 381 tests with zero failures, errors, or skips. Checkstyle reported zero violations.
+- **Tokens.** 2,652,659(Obtained from Codex CLI token usage report)

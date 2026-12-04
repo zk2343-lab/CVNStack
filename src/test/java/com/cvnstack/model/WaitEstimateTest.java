@@ -1,6 +1,7 @@
 package com.cvnstack.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.OptionalInt;
@@ -41,6 +42,12 @@ class WaitEstimateTest {
     assertEquals(Integer.MAX_VALUE, estimate(2, Integer.MAX_VALUE, 0, 0));
     assertEquals(Integer.MAX_VALUE, estimate(2, 5, Long.MAX_VALUE, 1));
     assertEquals(1, estimate(2, 5, Long.MAX_VALUE, Long.MAX_VALUE));
+  }
+
+  @Test
+  void rejectsNegativeEntriesAhead() {
+    assertThrows(IllegalArgumentException.class, () -> estimate(-1, 5, 0, 0));
+    assertThrows(IllegalArgumentException.class, () -> estimate(-1, 5, 40_000, 1));
   }
 
   private int estimate(int ahead, int fallback, long total, long count) {
