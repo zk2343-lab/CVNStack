@@ -865,5 +865,17 @@ Git merges this file with the union driver, so two entries appended at the end b
 
 - **Files.** `pom.xml`, `config/spotbugs/exclude.xml`, `.github/workflows/quality.yml`, `README.md`, `docs/gcp.md`, `docs/ai-usage.md`, `reports/spotbugs/`, `reports/jacoco/`, `reports/ci/README.md`, `src/main/java/com/cvnstack/model/response/StoreSnapshotResponse.java`, `src/main/java/com/cvnstack/model/response/WaitlistDetailResponse.java`, `src/main/java/com/cvnstack/service/PostgresWaitlistStorage.java`, `src/main/java/com/cvnstack/service/StoreSnapshotService.java`, `src/test/java/com/cvnstack/model/EntryTest.java`, `src/test/java/com/cvnstack/model/WaitlistTest.java`, `src/test/java/com/cvnstack/model/response/SnapshotResponseTest.java`.
 - **Verification.** JDK 21.0.12.1, `mvn -B -ntp clean checkstyle:check verify`. All 401 tests passed with zero skips. Checkstyle and configured SpotBugs reported zero violations. JaCoCo covered 316 of 389 branches (81.23%).
-- **Tokens (Ding Wang, this task).** not yet read from the product usage screen
-- **Iteration 2 release totals.** Zengxiaoran Kang — not yet read from the product usage screen. Yoongu Kang — not yet read from the product usage screen. Each teammate can append an update with their actual product usage-screen total. Earlier task entries remain the record of their individual work.
+- **Tokens** 4,762,457(Obtained from Codex CLI token usage report)
+
+### Iteration 2 token totals by teammate
+
+| Teammate | Recorded Iteration 2 tokens | Entries included |
+| --- | ---: | --- |
+| Zengxiaoran Kang (`zk2343-lab`) | not yet read from the product usage screen | The Iteration 2 packaging, Compute Engine, client identity, mock client, and related follow-up entries have no numeric token readings. |
+| Ding Wang (`wdingding0924-ux`) | **25,319,464** | #47 (3,131,766) + #49 (4,060,431) + #48 implementation (3,253,673) + #48 post-rebase follow-up (7,458,478) + #50 (2,652,659) + #51/#63 combined (4,762,457). |
+| Yoongu Kang (`ygkang-cu`) | **56,327,464** | Antigravity Iteration 2 baseline through #42 (26,805,609) + #44 increment (13,490,507) + #43/#45/#46 increment (16,031,348). |
+
+Totals use only the numeric Iteration 2 records above. Git history identifies the teammate
+for each entry. Yoongu's intermediate and final cumulative snapshots already include the
+earlier Antigravity usage, so the calculation adds the baseline and each increment once.
+Tasks without readings are excluded, and any missing readings can be appended later.
