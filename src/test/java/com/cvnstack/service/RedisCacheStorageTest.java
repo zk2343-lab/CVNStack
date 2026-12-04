@@ -73,11 +73,13 @@ class RedisCacheStorageTest {
   }
 
   // Waiting order tests
+  // Exercises Redis.
   @Test
   void missingWaitingOrderReturnsEmpty() {
     assertTrue(cache.findWaitingOrder("wl-1").isEmpty());
   }
 
+  // Exercises Redis.
   @Test
   void preservesPriorityAndInsertionOrder() {
     final Entry early = entry("z-early", "wl-1", 1, T0);
@@ -94,6 +96,7 @@ class RedisCacheStorageTest {
     assertEquals(1.0, redis.opsForZSet().score(prefix("wl-1") + "waiting", "z-early"));
   }
 
+  // Exercises Redis.
   @Test
   void replacesOldWaitingOrder() {
     cache.replaceWaitingOrder("wl-1", List.of("a", "b"));
@@ -103,6 +106,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(List.of("b")), cache.findWaitingOrder("wl-1"));
   }
 
+  // Exercises Redis.
   @Test
   void removeWaitingMemberLeavesOtherRanks() {
     cache.replaceWaitingOrder("wl-1", List.of("urgent", "normal"));
@@ -114,6 +118,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(List.of()), cache.findWaitingOrder("wl-1"));
   }
 
+  // Exercises Redis.
   @Test
   void distinguishesCachedEmptyOrderFromMissingOrder() {
     cache.replaceWaitingOrder("wl-1", List.of());
@@ -122,6 +127,7 @@ class RedisCacheStorageTest {
     assertTrue(cache.findWaitingOrder("wl-2").isEmpty());
   }
 
+  // Exercises Redis.
   @Test
   void missingRankKeyIsNotReportedAsAnEmptyQueue() {
     cache.replaceWaitingOrder("wl-1", List.of("a"));
@@ -130,6 +136,7 @@ class RedisCacheStorageTest {
     assertTrue(cache.findWaitingOrder("wl-1").isEmpty());
   }
 
+  // Exercises Redis.
   @Test
   void keepsWaitlistOrdersSeparate() {
     cache.replaceWaitingOrder("wl-1", List.of("a"));
@@ -139,6 +146,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(List.of("b")), cache.findWaitingOrder("wl-2"));
   }
 
+  // Exercises Redis.
   @Test
   void rejectsDuplicateIdsWithoutChangingOrder() {
     cache.replaceWaitingOrder("wl-1", List.of("original"));
@@ -149,6 +157,7 @@ class RedisCacheStorageTest {
   }
 
   // Entry cache tests
+  // Exercises Redis.
   @Test
   void storesAndReadsEntryFields() {
     final Entry entry = new Entry("e1", "wl-1", "Desktop: 데스크탑", 5, EntryStatus.WAITING, T0);
@@ -158,6 +167,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(entry), cache.findEntry("wl-1", "e1"));
   }
 
+  // Exercises Redis.
   @Test
   void storesAndReadsCallTime() {
     Entry called = new Entry("e1", "wl-1", "Desktop", 5, EntryStatus.CALLED,
@@ -168,6 +178,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(called), cache.findEntry("wl-1", "e1"));
   }
 
+  // Exercises Redis.
   @Test
   void preservesAllThreeTimestampsAndReplacesWriteTime() {
     Entry stored = new Entry("e1", "wl-1", "Desktop", 5, EntryStatus.CALLED,
@@ -181,6 +192,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(updated), cache.findEntry("wl-1", "e1"));
   }
 
+  // Exercises Redis.
   @Test
   void replacingEntryWithoutWriteTimeClearsOldValue() {
     Entry stored = new Entry("e1", "wl-1", "Desktop", 5, EntryStatus.WAITING,
@@ -193,6 +205,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(withoutWriteTime), cache.findEntry("wl-1", "e1"));
   }
 
+  // Exercises Redis.
   @Test
   void roundTripsServiceDurationAndReadsLegacyPayloads() {
     Entry served = new Entry("e1", "wl-1", "Desktop", 1, EntryStatus.SERVED,
@@ -209,6 +222,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(legacy), cache.findEntry("wl-1", "e1"));
   }
 
+  // Exercises Redis.
   @Test
 
   void readsLegacyPayloadWithoutWriteTime() {
@@ -222,6 +236,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(original), cache.findEntry("wl-1", "e1"));
   }
 
+  // Exercises Redis.
   @Test
   void replacingEntryWithoutCallTimeClearsOldValue() {
     Entry called = new Entry("e1", "wl-1", "Desktop", 5, EntryStatus.CALLED,
@@ -235,6 +250,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(withoutCallTime), cache.findEntry("wl-1", "e1"));
   }
 
+  // Exercises Redis.
   @Test
   void readsCachedEntryWithoutTheNewCallTimeField() {
     Entry original = entry("e1", "wl-1", 1, T0);
@@ -247,6 +263,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(original), cache.findEntry("wl-1", "e1"));
   }
 
+  // Exercises Redis.
   @Test
   void updatesCachedEntry() {
     final Entry entry = entry("e1", "wl-1", 1, T0);
@@ -258,6 +275,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(updated), cache.findEntry("wl-1", "e1"));
   }
 
+  // Exercises Redis.
   @Test
   void olderEntryWriteDoesNotReplaceNewerPayload() {
     Entry newer = new Entry("e1", "wl-1", "Desktop", 4, EntryStatus.WAITING,
@@ -271,6 +289,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(newer), cache.findEntry("wl-1", "e1"));
   }
 
+  // Exercises Redis.
   @Test
   void olderWaitingOrderRevisionDoesNotReplaceNewerRank() {
     assertTrue(cache.replaceWaitingOrderIfNewer(
@@ -281,6 +300,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(List.of("urgent", "normal")), cache.findWaitingOrder("wl-1"));
   }
 
+  // Exercises Redis.
   @Test
   void newerWaitingOrderRevisionReplacesRank() {
     cache.replaceWaitingOrderIfNewer("wl-1", List.of("normal"), T0.plusSeconds(1));
@@ -290,6 +310,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(List.of("urgent", "normal")), cache.findWaitingOrder("wl-1"));
   }
 
+  // Exercises Redis.
   @Test
   void invalidateClearsRevisionSoALaterRebuildCanWrite() {
     cache.replaceWaitingOrderIfNewer("wl-1", List.of("urgent"), T0.plusSeconds(2));
@@ -300,6 +321,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(List.of("normal")), cache.findWaitingOrder("wl-1"));
   }
 
+  // Exercises Redis.
   @Test
   void missingEntryOrAnotherWaitlistReturnsEmpty() {
     cache.putEntry(entry("e1", "wl-1", 1, T0));
@@ -308,6 +330,7 @@ class RedisCacheStorageTest {
     assertTrue(cache.findEntry("wl-2", "e1").isEmpty());
   }
 
+  // Exercises Redis.
   @Test
   void deletesOnlyTheRequestedEntryPayload() {
     final Entry retained = entry("e2", "wl-1", 1, T0);
@@ -322,6 +345,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(List.of("e1", "e2")), cache.findWaitingOrder("wl-1"));
   }
 
+  // Exercises Redis.
   @Test
   void idsContainingSeparatorsDoNotCollide() {
     final Entry first = entry("y", "x:entry", 1, T0);
@@ -335,6 +359,7 @@ class RedisCacheStorageTest {
     assertEquals(Optional.of(second), cache.findEntry("x", "entry:y"));
   }
 
+  // Exercises Redis.
   @Test
   void invalidatesOnlyTheWaitlistCacheAndKeepsItsLock() {
     cache.putEntry(entry("waiting", "wl-1", 1, T0));
@@ -357,6 +382,7 @@ class RedisCacheStorageTest {
   }
 
   // Serve lock tests
+  // Exercises Redis.
   @Test
   void onlyOneCallerAcquiresTheLock() {
     final RedisCacheStorage other = new RedisCacheStorage(redis);
@@ -369,6 +395,7 @@ class RedisCacheStorageTest {
     other.releaseServeLock("wl-1");
   }
 
+  // Exercises Redis.
   @Test
   void nonOwnerCannotReleaseTheLock() {
     final RedisCacheStorage other = new RedisCacheStorage(redis);
@@ -380,6 +407,7 @@ class RedisCacheStorageTest {
     cache.releaseServeLock("wl-1");
   }
 
+  // Exercises Redis.
   @Test
   void anotherThreadCannotReleaseTheSameInstancesLock() throws Exception {
     assertTrue(cache.tryAcquireServeLock("wl-1"));
@@ -393,6 +421,7 @@ class RedisCacheStorageTest {
     cache.releaseServeLock("wl-1");
   }
 
+  // Exercises Redis.
   @Test
   void expiredOwnerCannotReleaseANewerLock() {
     final RedisCacheStorage other = new RedisCacheStorage(redis);
@@ -406,6 +435,7 @@ class RedisCacheStorageTest {
     other.releaseServeLock("wl-1");
   }
 
+  // Exercises Redis.
   @Test
   void lockExpiresWhenItsOwnerDoesNotReleaseIt() {
     final RedisCacheStorage firstOwner = new RedisCacheStorage(redis);
@@ -426,6 +456,7 @@ class RedisCacheStorageTest {
     cache.releaseServeLock("wl-1");
   }
 
+  // Exercises Redis.
   @Test
   void differentWaitlistsHaveIndependentLocks() {
     assertTrue(cache.tryAcquireServeLock("wl-1"));

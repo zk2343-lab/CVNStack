@@ -43,6 +43,16 @@ class EntryRulesServiceTest {
   }
 
   @Test
+  void usesRecordedHistoryForRankedWaitingEntries() {
+    Entry target = entry("target", 1, T1);
+    List<Entry> entries = List.of(target, entry("first", 5, T1), entry("second", 1, T0),
+        entry("called", 5, T0).withStatus(EntryStatus.CALLED));
+    Waitlist waitlist = new Waitlist("wl-1", "Support", 10, 5, "client", 80_000, 2);
+
+    assertEquals(OptionalInt.of(2), service.estimateMinutes(target, entries, waitlist));
+  }
+
+  @Test
   void illegalTransitionReferencesInvalidStateTransitionCode() {
     final ApiException exception =
         assertThrows(

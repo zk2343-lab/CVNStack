@@ -28,6 +28,9 @@ public final class WaitEstimate {
       return OptionalInt.empty();
     }
     int ahead = entriesAhead.getAsInt();
+    if (ahead < 0) {
+      throw new IllegalArgumentException("entriesAhead must be nonnegative");
+    }
     if (waitlist.servedSampleCount() == 0) {
       long minutes = (long) ahead * waitlist.processingTimePerEntryMinutes();
       return OptionalInt.of((int) Math.min(minutes, Integer.MAX_VALUE));

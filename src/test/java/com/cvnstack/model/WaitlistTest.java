@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -27,6 +28,13 @@ class WaitlistTest {
   void rejectsNonPositiveCapacity(int capacity) {
     assertThrows(IllegalArgumentException.class,
         () -> new Waitlist("id", "Support", capacity, 5));
+  }
+
+  @ParameterizedTest
+  @CsvSource({"-1, 0", "0, -1"})
+  void rejectsNegativeServedStatistics(long duration, long count) {
+    assertThrows(IllegalArgumentException.class,
+        () -> new Waitlist("id", "Support", 10, 5, "client", duration, count));
   }
 
   @Test

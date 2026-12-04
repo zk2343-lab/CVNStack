@@ -109,6 +109,7 @@ class WebhookApiTest {
     }
   }
 
+  // Exercises PostgreSQL callback registration.
   @Test
   void registrationReplacesUrlAndRejectsInvalidRequests() {
     register(url);
@@ -134,6 +135,7 @@ class WebhookApiTest {
         .then().statusCode(404).body("error", equalTo("NOT_FOUND"));
   }
 
+  // Exercises PostgreSQL and the local HTTP receiver.
   @Test
   void committedMutationsDeliverExactlyTheEventFields() throws InterruptedException {
     register(url);
@@ -155,6 +157,7 @@ class WebhookApiTest {
     assertNull(events.poll(500, TimeUnit.MILLISECONDS));
   }
 
+  // Exercises PostgreSQL and the local HTTP receiver.
   @Test
   void receiverFailureLeavesMutationSuccessful() throws InterruptedException {
     register(url + "/failure");
@@ -166,6 +169,7 @@ class WebhookApiTest {
     assertNull(events.poll(500, TimeUnit.MILLISECONDS));
   }
 
+  // Exercises PostgreSQL and the local HTTP receiver.
   @Test
   void emptyNoOpInvalidAndMissingMutationsEmitNothing() throws InterruptedException {
     register(url);
@@ -180,6 +184,7 @@ class WebhookApiTest {
     assertNull(events.poll(500, TimeUnit.MILLISECONDS));
   }
 
+  // Exercises PostgreSQL and the local HTTP receiver.
   @Test
   void rolledBackDeleteEmitsNothing() throws InterruptedException {
     register(url);

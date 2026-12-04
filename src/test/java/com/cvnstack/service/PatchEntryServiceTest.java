@@ -10,12 +10,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.cvnstack.error.ApiException;
 import com.cvnstack.model.Entry;
 import com.cvnstack.model.EntryStatus;
 import com.cvnstack.model.Waitlist;
+import com.cvnstack.model.WebhookEvent;
 import com.cvnstack.model.request.PatchEntryRequest;
 import java.time.Instant;
 import java.util.List;
@@ -38,9 +40,10 @@ class PatchEntryServiceTest {
 
   private final WaitlistStorage storage = mock(WaitlistStorage.class);
   private final CacheStorage cache = mock(CacheStorage.class);
+  private final WebhookWorker webhooks = mock(WebhookWorker.class);
   private final PatchEntryService service = new PatchEntryService(
       storage, new CacheConsistencyService(storage, cache, new EntryRulesService()),
-      new EntryRulesService(), mock(WebhookWorker.class));
+      new EntryRulesService(), webhooks);
   private final Instant inserted = Instant.parse("2020-01-01T00:00:00Z");
   private final Instant updated = inserted.plusSeconds(10);
   private Entry current;
@@ -84,6 +87,7 @@ class PatchEntryServiceTest {
     verify(storage, never()).saveEntry(any());
     verify(cache).putEntry(any(Entry.class));
     verify(cache).replaceWaitingOrderIfNewer(eq("wl"), any(), eq(updated.plusSeconds(20)));
+    verify(webhooks).dispatchAfterCommit(new WebhookEvent("wl", "e", "CALLED", "caller"));
   }
 
   @Test
@@ -163,6 +167,7 @@ class PatchEntryServiceTest {
         field.equals("status") ? null : 1));
     assertEquals(updated, response.updatedAt());
     assertEquals(status == EntryStatus.WAITING ? Integer.valueOf(1) : null, response.position());
+    verifyNoInteractions(webhooks);
     verify(storage, never()).updateEntryIfUnchanged(any(), any());
   }
 

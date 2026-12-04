@@ -96,6 +96,9 @@ public final class Waitlist {
       final long totalServedDurationMillis,
       final long servedSampleCount,
       final String webhookUrl) {
+    if (totalServedDurationMillis < 0 || servedSampleCount < 0) {
+      throw new IllegalArgumentException("served duration and sample count must be nonnegative");
+    }
     this.totalServedDurationMillis = totalServedDurationMillis;
     this.servedSampleCount = servedSampleCount;
     this.webhookUrl = webhookUrl;
