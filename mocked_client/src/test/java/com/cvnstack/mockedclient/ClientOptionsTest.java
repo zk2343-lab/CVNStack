@@ -37,6 +37,24 @@ class ClientOptionsTest {
   }
 
   @Test
+  void readsIdentityFlagsForADeployedCopy() {
+    ClientOptions options = ClientOptions.parse(new String[] {
+        "serve",
+        "--host", "0.0.0.0",
+        "--port", "8080",
+        "--instance-id", "gcp-client-a",
+        "--label", "Client A",
+        "--location", "GCP us-central1",
+        "--lock-upstream", "true"
+    });
+    assertEquals("0.0.0.0", options.host());
+    assertEquals("gcp-client-a", options.instanceId());
+    assertEquals("Client A", options.label());
+    assertEquals("GCP us-central1", options.location());
+    assertEquals(Boolean.TRUE, options.lockUpstream());
+  }
+
+  @Test
   void missingCommandFails() {
     assertThrows(IllegalArgumentException.class, () -> ClientOptions.parse(new String[] {}));
   }

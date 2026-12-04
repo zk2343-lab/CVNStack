@@ -4,6 +4,7 @@
 */
 
 :root {
+  --tag: hsl(25 55% 32%);
   --ink: #1f1a16;
   --muted: #7a6f64;
   --faint: #a89c8f;
@@ -53,6 +54,45 @@ p { margin: 0; }
 
 .quiet { color: var(--muted); }
 .small { font-size: 13px; }
+
+/* Which copy of the client this is */
+
+.identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  padding: 8px max(20px, calc((100% - 1200px) / 2));
+  background: var(--tag);
+  color: #fff;
+  font-size: 13px;
+}
+
+.identity-label {
+  font: 700 18px var(--serif);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.identity-where { opacity: .92; font-weight: 600; }
+.identity-id { margin-left: auto; opacity: .88; min-width: 0; overflow-wrap: anywhere; }
+.identity-id + .identity-id { margin-left: 0; }
+.identity code { color: #fff; font-weight: 700; word-break: break-all; }
+
+.overview-title code { user-select: all; font-size: 12px; }
+
+.origin {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.origin.mine { border-color: var(--tag, var(--accent)); color: var(--tag, var(--accent)); }
 
 /* Top bar */
 

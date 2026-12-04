@@ -18,6 +18,11 @@ import java.nio.file.Path;
  * @param waitlistId waitlist id
  * @param entryId entry id
  * @param priority party priority from 1 to 5, or null
+ * @param host address the local server binds to, or null for the default
+ * @param instanceId fixed instance id, or null to use the saved per-machine id
+ * @param label short tag shown in the page, or null
+ * @param location where this copy runs, or null
+ * @param lockUpstream whether the page may not switch services, or null for the default
  */
 public record ClientOptions(
     String command,
@@ -30,7 +35,12 @@ public record ClientOptions(
     Integer minutes,
     String waitlistId,
     String entryId,
-    Integer priority) {
+    Integer priority,
+    String host,
+    String instanceId,
+    String label,
+    String location,
+    Boolean lockUpstream) {
 
   /**
    * Parses CLI arguments. Upstream flags may appear before or after the command.
@@ -53,6 +63,11 @@ public record ClientOptions(
     String waitlistId = null;
     String entryId = null;
     Integer priority = null;
+    String host = null;
+    String instanceId = null;
+    String label = null;
+    String location = null;
+    Boolean lockUpstream = null;
     for (int index = 0; index < args.length; index++) {
       String token = args[index];
       if (token.startsWith("--")) {
@@ -69,6 +84,11 @@ public record ClientOptions(
           case "--waitlist" -> waitlistId = value;
           case "--entry" -> entryId = value;
           case "--priority" -> priority = parseInt(value, "priority");
+          case "--host" -> host = value;
+          case "--instance-id" -> instanceId = value;
+          case "--label" -> label = value;
+          case "--location" -> location = value;
+          case "--lock-upstream" -> lockUpstream = Boolean.parseBoolean(value);
           default -> throw new IllegalArgumentException("unknown option " + token);
         }
       } else if (command == null) {
@@ -91,7 +111,12 @@ public record ClientOptions(
         minutes,
         waitlistId,
         entryId,
-        priority);
+        priority,
+        host,
+        instanceId,
+        label,
+        location,
+        lockUpstream);
   }
 
   private static String requiredValue(String[] args, int index, String token) {

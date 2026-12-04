@@ -740,6 +740,69 @@ Git merges this file with the union driver, so two entries appended at the end b
 - **Verification.** Maven ran 284 tests with zero failures, errors, or skips, and Checkstyle reported zero violations.
 - **Tokens.** 4060431(Obtained from CodeX CLI token usage report)
 
+### GCP IAM — Owner for Peter and Ding
+
+- **Completed.** 2026-11-26
+- **Tool.** Cursor
+- **Source.** https://cursor.com
+- **Model.** Grok 4.7
+- **Purpose.** Grant `roles/owner` on GCP project `cvnstack` to Peter (`yk3193@columbia.edu`) and Ding (`dw3258@columbia.edu`), and remove their redundant `roles/editor` bindings.
+- **Prompt.**
+
+  > grant GCP grant Peter and Ding as Owner role on GCP CVNStack project ?
+  >
+  > they are the only two inviets i added to the project
+
+- **Files.** `docs/gcp.md`, this file.
+- **Tokens.** not yet read from the product usage screen.
+
+### Issue 41 — Client README and two tagged Cloud Run copies
+
+- **Completed.** 2026-12-02
+- **Tool.** Cursor
+- **Source.** https://cursor.com
+- **Purpose.** Documented how the restaurant client connects to the cloud service and how the service tells client instances apart. Added a per-copy label, location, and fixed instance id, a colored identity band and per-party origin tags in the page, a locked-upstream option, a proxy path allowlist, a client Dockerfile, and a script that deploys two copies to Cloud Run in `us-central1` and `us-east1`.
+- **Prompt.**
+
+  > address missing README 1)explains how to connect to the cloud service 2)explains how the service tells instances apart
+  >
+  > I also want you to deploy this client application to two seprate instacnes on GCP, and clear tag them (show in the web which instance it runs on). so that I can demo multiple simultaneous instances from different machines (either calling/using the same wailist or seprate ones)
+
+- **Files.**
+  - `mocked_client/README.md`
+  - `mocked_client/Dockerfile`
+  - `mocked_client/.dockerignore`
+  - `mocked_client/scripts/deploy-gcp.sh`
+  - `mocked_client/src/main/java/com/cvnstack/mockedclient/StandSettings.java`
+  - `mocked_client/src/main/java/com/cvnstack/mockedclient/ClientOptions.java`
+  - `mocked_client/src/main/java/com/cvnstack/mockedclient/CommandRunner.java`
+  - `mocked_client/src/main/java/com/cvnstack/mockedclient/MockedClientMain.java`
+  - `mocked_client/src/main/java/com/cvnstack/mockedclient/RestaurantServer.java`
+  - `mocked_client/src/main/java/com/cvnstack/mockedclient/UpstreamSelector.java`
+  - `mocked_client/src/main/resources/static/index.html`
+  - `mocked_client/src/main/resources/static/app.js`
+  - `mocked_client/src/main/resources/static/app.css`
+  - `mocked_client/src/test/java/com/cvnstack/mockedclient/StandSettingsTest.java`
+  - `mocked_client/src/test/java/com/cvnstack/mockedclient/ClientOptionsTest.java`
+  - `mocked_client/src/test/java/com/cvnstack/mockedclient/RestaurantServerTest.java`
+  - `docs/e2e-checklist.md`
+  - `README.md`
+  - `docs/ai-usage.md`
+- **Verification.** The client module ran 26 tests with zero failures and Checkstyle reported zero violations. Both deployed pages returned their own instance id, and a waitlist opened from Client A showed entries from both copies with distinct `clientInstance` values.
+- **Tokens.** not yet read from the product usage screen.
+
+### README — GCP component diagram and resource table
+
+- **Completed.** 2026-12-02
+- **Tool.** Cursor
+- **Source.** https://cursor.com
+- **Purpose.** Added a Mermaid cloud-component relationship diagram and a GCP resource table to the README, showing how the two Cloud Run client copies, the shared Cloud Run waitlist service, Secret Manager, VPC access, Cloud SQL, Memorystore, and Artifact Registry connect.
+- **Prompt.**
+
+  > update this diagram to GCP+Resource table to the readme so I would know the relationship
+
+- **Files.** `README.md`, `docs/ai-usage.md`
+- **Tokens.** not yet read from the product usage screen.
 ### Issue 48 — Equivalence partitions for current API endpoints
 
 - **Completed.** 2026-12-01

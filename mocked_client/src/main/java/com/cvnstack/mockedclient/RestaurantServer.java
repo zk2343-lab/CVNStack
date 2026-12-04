@@ -32,6 +32,8 @@ public final class RestaurantServer {
 
   private final StandBookStore books;
 
+  private final StandSettings settings;
+
   private final ObjectMapper mapper = new ObjectMapper();
 
   private HttpServer server;
@@ -49,6 +51,22 @@ public final class RestaurantServer {
    */
   public RestaurantServer(WaitlistClient client, String mode, int requestedPort,
       boolean logCalls, StandBookStore books) {
+    this(client, mode, requestedPort, logCalls, books, StandSettings.loopback());
+  }
+
+  /**
+   * Creates a server that proxies to the given waitlist client and names this copy.
+   *
+   * @param client upstream client, including the instance id
+   * @param mode label shown to the host stand ({@code local} or {@code gcp})
+   * @param requestedPort bind port, or 0 for an ephemeral port
+   * @param logCalls whether to print each proxied call
+   * @param books where rooms and guest details are saved
+   * @param settings label, location, bind address, and whether the service is locked
+   */
+  public RestaurantServer(WaitlistClient client, String mode, int requestedPort,
+      boolean logCalls, StandBookStore books, StandSettings settings) {
+    this.settings = settings;
     this.client = client;
     this.mode = mode;
     this.requestedPort = requestedPort;
@@ -57,7 +75,7 @@ public final class RestaurantServer {
   }
 
   /**
-   * Binds the host stand on 127.0.0.1.
+   * Binds the host stand on the configured address, loopback by default.
    *
    * @throws IOException when the port cannot be bound
    */
@@ -65,7 +83,7 @@ public final class RestaurantServer {
     if (server != null) {
       throw new IllegalStateException("restaurant server is already running");
     }
-    server = HttpServer.create(new InetSocketAddress("127.0.0.1", requestedPort), 0);
+    server = HttpServer.create(new InetSocketAddress(settings.host(), requestedPort), 0);
     server.createContext("/", this::handle);
     executor = Executors.newFixedThreadPool(4, runnable -> {
       Thread thread = new Thread(runnable, "mocked-client");
@@ -144,7 +162,7 @@ public final class RestaurantServer {
 
   private void proxy(HttpExchange exchange, String upstreamPath)
       throws IOException, InterruptedException {
-    if (!upstreamPath.startsWith("/") || upstreamPath.contains("..")) {
+    if (!allowedUpstreamPath(upstreamPath)) {
       sendBytes(exchange, 400, "text/plain; charset=utf-8", bytes("bad path"));
       return;
     }
@@ -166,6 +184,13 @@ public final class RestaurantServer {
     } catch (IOException ex) {
       sendBytes(exchange, 502, "application/json; charset=utf-8", upstreamError(ex));
     }
+  }
+
+  private boolean allowedUpstreamPath(String path) {
+    if (path.contains("..") || path.contains("//")) {
+      return false;
+    }
+    return "/health".equals(path) || path.equals("/waitlists") || path.startsWith("/waitlists/");
   }
 
   private void book(HttpExchange exchange, String bookMode) throws IOException {
@@ -195,6 +220,12 @@ public final class RestaurantServer {
   }
 
   private void switchUpstream(HttpExchange exchange) throws IOException {
+    if (settings.upstreamLocked()) {
+      sendBytes(exchange, 403, "application/json; charset=utf-8",
+          bytes("{\"error\":\"UPSTREAM_LOCKED\","
+              + "\"message\":\"This copy is fixed to one waitlist service.\"}"));
+      return;
+    }
     String raw = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
     String requested;
     try {
@@ -233,6 +264,9 @@ public final class RestaurantServer {
     node.put("baseUrl", client.baseUri().toString());
     node.put("instanceId", client.instanceId());
     node.put("listenPort", port());
+    node.put("label", settings.label());
+    node.put("location", settings.location());
+    node.put("upstreamLocked", settings.upstreamLocked());
     return mapper.writeValueAsBytes(node);
   }
 

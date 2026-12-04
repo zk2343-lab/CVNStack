@@ -1,0 +1,4 @@
+# AI-assisted.
+# The image needs only the packaged jar.
+*
+!target/mocked-client.jar
