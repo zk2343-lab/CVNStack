@@ -147,18 +147,35 @@ class StoreConsistencyTest {
         storage.findEntry(waitlist.id(), urgentId).orElseThrow().status());
     assertTrue(cache.findEntry(waitlist.id(), urgentId).isPresent());
 
+    Waitlist other = storage.saveWaitlist(new Waitlist(
+        UUID.randomUUID().toString(), "Other", 10, 5));
     givenClient(port).contentType("application/json").body("{\"priority\":2}")
+        .when().patch("/waitlists/{id}/entries/{entryId}", other.id(), urgentId)
+        .then().statusCode(404).body("error", equalTo("NOT_FOUND"));
+    givenClient(port)
+        .when().delete("/waitlists/{id}/entries/{entryId}", other.id(), normalId)
+        .then().statusCode(404).body("error", equalTo("NOT_FOUND"));
+    assertEquals(5, storage.findEntry(waitlist.id(), urgentId).orElseThrow().priority());
+    assertTrue(storage.findEntry(waitlist.id(), normalId).isPresent());
+
+    givenClient(port, "another-client").contentType("application/json").body("{\"priority\":2}")
         .when().patch("/waitlists/{id}/entries/{entryId}", waitlist.id(), urgentId)
         .then().statusCode(200)
-        .body("position", equalTo(1));
+        .body("position", equalTo(1))
+        .body("clientInstance", equalTo("cli-1"));
+    Entry patched = storage.findEntry(waitlist.id(), urgentId).orElseThrow();
+    assertEquals("cli-1", patched.clientInstance());
     assertEquals(Optional.of(List.of(urgentId, normalId)), cache.findWaitingOrder(waitlist.id()));
-    assertEquals(2, storage.findEntry(waitlist.id(), urgentId).orElseThrow().priority());
+    assertEquals(2, patched.priority());
     assertEquals(2, cache.findEntry(waitlist.id(), urgentId).orElseThrow().priority());
 
     givenClient(port)
         .when().delete("/waitlists/{id}/entries/{entryId}", waitlist.id(), normalId)
         .then().statusCode(200);
     assertTrue(storage.findEntry(waitlist.id(), normalId).isEmpty());
+    givenClient(port)
+        .when().delete("/waitlists/{id}/entries/{entryId}", waitlist.id(), normalId)
+        .then().statusCode(404).body("error", equalTo("NOT_FOUND"));
     assertTrue(cache.findEntry(waitlist.id(), normalId).isEmpty());
     assertEquals(Optional.of(List.of(urgentId)), cache.findWaitingOrder(waitlist.id()));
 

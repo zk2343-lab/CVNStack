@@ -803,3 +803,35 @@ Git merges this file with the union driver, so two entries appended at the end b
 
 - **Files.** `README.md`, `docs/ai-usage.md`
 - **Tokens.** not yet read from the product usage screen.
+### Issue 48 — Equivalence partitions for current API endpoints
+
+- **Completed.** 2026-12-01
+- **Tool.** Codex
+- **Source.** https://openai.com/codex/
+- **Purpose.** Map equivalence partitions for seven waitlist endpoints to existing tests and extend coverage for the gaps.
+- **Prompt.**
+
+  > Implement issue #48 on a separate branch and leave the changes uncommitted.
+  > Map all seven API endpoints to executable equivalence-partition tests, reuse existing coverage including issue #47 where available, and add only cases that fill gaps.
+  > Document the partitions, boundaries, and expected behavior in `docs/equivalence-partitions.md`, and report contract mismatches without changing production code, schema, or dependencies.
+  > Run `mvn test` and `mvn checkstyle:check` on JDK 21 and record the results in the AI usage log.
+
+- **Files.** `README.md`, `docs/equivalence-partitions.md`, `docs/ai-usage.md`, `src/test/java/com/cvnstack/ClientInstanceRequests.java`, `src/test/java/com/cvnstack/controller/ClientInstanceControllerTest.java`, `src/test/java/com/cvnstack/controller/CreateEntryControllerTest.java`, `src/test/java/com/cvnstack/controller/CreateWaitlistControllerTest.java`, `src/test/java/com/cvnstack/controller/PatchEntryControllerTest.java`, `src/test/java/com/cvnstack/controller/ReadPathApiTest.java`, `src/test/java/com/cvnstack/model/EntryTransitionsTest.java`, `src/test/java/com/cvnstack/service/PatchEntryServiceTest.java`, `src/test/java/com/cvnstack/service/PostgresWaitlistStorageTest.java`, `src/test/java/com/cvnstack/service/StoreConsistencyTest.java`.
+- **Verification.** JDK 21 `mvn test` passed after cleaning stale generated output. All 347 tests ran, including the PostgreSQL and Redis Testcontainers tests, with zero failures, errors, or skips. `mvn checkstyle:check` passed with zero violations.
+- **Tokens.** 3,253,673(Obtained from Codex CLI token usage report)
+
+### Issue 48 - Post-rebase verification update
+
+- **Completed.** 2026-12-02
+- **Tool.** Codex
+- **Source.** https://openai.com/codex/
+- **Purpose.** Update the partition matrix and PR #60 for the merged estimate and webhook behavior.
+- **Prompt.**
+
+  > Update the existing issue #48 branch and PR #60 after rebasing on main with #47 and #49.
+  > Preserve the original partitions, map registration and delivery plus estimate outputs to existing tests, and keep issue #50 integration work out of scope.
+  > Verify the update without changing production behavior or merging the PR.
+
+- **Files.** `docs/equivalence-partitions.md`, `docs/ai-usage.md`, `src/test/java/com/cvnstack/controller/ClientInstanceControllerTest.java`, `src/test/java/com/cvnstack/controller/WebhookApiTest.java`.
+- **Verification.** On JDK 21, `mvn test` ran 363 tests with zero failures, errors, or skips. `mvn checkstyle:check` reported zero violations.
+- **Tokens.** 7,458,478(Obtained from Codex CLI token usage report)
