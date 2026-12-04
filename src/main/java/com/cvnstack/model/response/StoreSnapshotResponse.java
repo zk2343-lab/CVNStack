@@ -17,6 +17,19 @@ public record StoreSnapshotResponse(
     List<RedisSnapshot> redis) {
 
   /**
+   * Copies the supplied rows and keys into a read-only snapshot.
+   *
+   * @param waitlists persisted waitlist rows
+   * @param entries persisted entry rows
+   * @param redis Redis keys used by the waitlist cache
+   */
+  public StoreSnapshotResponse {
+    waitlists = List.copyOf(waitlists);
+    entries = List.copyOf(entries);
+    redis = List.copyOf(redis);
+  }
+
+  /**
    * One PostgreSQL waitlist row.
    *
    * @param id waitlist id

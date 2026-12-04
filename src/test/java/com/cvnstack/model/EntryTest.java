@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Checks priority bounds and preservation of the stored call timestamp.
@@ -14,6 +16,33 @@ import org.junit.jupiter.api.Test;
  * <p>AI-assisted.
  */
 class EntryTest {
+
+  @ParameterizedTest
+  @CsvSource({
+      "other, wl, Alice, 1, SERVED, 0, client, 40",
+      "e, other, Alice, 1, SERVED, 0, client, 40",
+      "e, wl, Bob, 1, SERVED, 0, client, 40",
+      "e, wl, Alice, 2, SERVED, 0, client, 40",
+      "e, wl, Alice, 1, CALLED, 0, client, 40",
+      "e, wl, Alice, 1, SERVED, 1, client, 40",
+      "e, wl, Alice, 1, SERVED, 0, other, 40",
+      "e, wl, Alice, 1, SERVED, 0, client, 41"
+  })
+  void equalityUsesStoredEntryFields(
+      String id, String waitlistId, String name, int priority, EntryStatus status,
+      long insertedSecond, String client, long duration) {
+    Entry changed = new Entry(id, waitlistId, name, priority, status,
+        Instant.ofEpochSecond(insertedSecond), null, null, client, duration);
+    assertNotEquals(entryWithDuration(40L), changed);
+  }
+
+  @Test
+  void rejectsBlankNamesAndClientIdentifiers() {
+    assertThrows(IllegalArgumentException.class,
+        () -> new Entry("e", "wl", " ", 1, EntryStatus.SERVED, Instant.EPOCH));
+    assertThrows(IllegalArgumentException.class,
+        () -> new Entry("e", "wl", "Alice", 1, EntryStatus.SERVED, Instant.EPOCH, null, null, " "));
+  }
 
   @Test
   void rejectsNegativeServiceDurationAndAllowsMissingOrNonnegativeDuration() {

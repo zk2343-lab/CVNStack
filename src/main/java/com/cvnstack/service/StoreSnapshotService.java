@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
  * <p>AI-assisted.
  */
 @Service
-public class StoreSnapshotService {
+public final class StoreSnapshotService {
 
   private final JdbcTemplate jdbc;
   private final StringRedisTemplate redis;
