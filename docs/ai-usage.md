@@ -896,13 +896,4 @@ Tasks without readings are excluded, and any missing readings can be appended la
 - **Files.** `docs/ai-usage.md`
 - **Tokens.** **99,205,411** (input 4,780,562 + output 742,225 + cache read 92,696,218 + cache write 986,406), read from the Cursor usage API on 2026-12-05 for usage from 2026-11-23 through 2026-12-05. This fills the Zengxiaoran Kang row in the Iteration 2 teammate summary table above.
 
-### Iteration 2 quality follow-up
 
-- **Completed.** 2026-12-05
-- **Tool.** Codex
-- **Source.** https://openai.com/codex/
-- **Purpose.** Separate unit tests from class and integration tests, retain verification CI without automatic GCP deployment, and keep the readable SpotBugs report alongside its XML.
-- **Prompt.** Put class and integration tests in one dedicated folder, separate from unit tests. Keep the SpotBugs report in its own README and remove automatic GCP deployment configuration while retaining all other CI. Commit, push, and open a new PR.
-- **Files.** `pom.xml`, `src/test/java/`, `src/test/class-and-integration/`, `.github/workflows/quality.yml`, `README.md`, `docs/gcp.md`, `reports/ci/README.md`, `reports/spotbugs/README.md`, and `docs/ai-usage.md`.
-- **Verification.** A clean Maven verification ran 66 unit and 335 class/integration test cases with zero failures or skips. Checkstyle, SpotBugs, and the JaCoCo branch gate passed.
-- **Tokens.** not yet read from the product usage screen
