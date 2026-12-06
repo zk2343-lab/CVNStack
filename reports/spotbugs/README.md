@@ -1,25 +1,32 @@
 <!-- AI-assisted. -->
 
-# SpotBugs reports
+# SpotBugs before and after
 
-- [Before](before.xml) records 33 findings on `febe8315dbe8f34a04a0d4d6cdae498776a32399`
-  with default rules and no filter. Command:
-  `mvn -DskipTests compile com.github.spotbugs:spotbugs-maven-plugin:4.9.8.4:spotbugs`.
-- [After](after.xml) records zero findings and zero analysis errors after the fixes.
-  Command: `mvn -DskipTests compile spotbugs:check`, also run by `mvn verify`.
+SpotBugs 4.9.8 analyzed the compiled service code from `src/main/java`. The
+[baseline run](before.xml) used default rules without exclusions and
+reported **33 findings**. The [follow-up run](after.xml) reported
+**zero findings and zero analysis errors** with the fixes and scoped exclusions below.
 
-Both reports use SpotBugs 4.9.8 on compiled classes from the service's main source set.
-The default run found bugs, so the project needs only one bug finder.
+| Baseline finding | Count | What changed |
+| --- | ---: | --- |
+| Mutable lists exposed by `StoreSnapshotResponse` and `WaitlistDetailResponse` | 8 | Both response types now make immutable copies, so callers cannot change the response through the original list or an accessor. |
+| Possible null dereference when checking PostgreSQL constraint errors | 1 | The storage code reads the optional server error details once and checks them before use. |
+| A subclass could access a partially constructed `StoreSnapshotService` if initialization failed | 1 | The service is now final, preventing subclasses from defining a finalizer that could access it. |
+| Spring-injected collaborators flagged as externally mutable | 23 | The filter excludes only the listed constructor and field pairs. Spring owns these shared dependencies, and the same rule still checks other fields and constructors. |
 
-The two response records now copy lists at construction, preventing mutation through
-either the constructor argument or the response accessor. The PostgreSQL constraint
-check reads the optional server error details once before dereferencing them.
-`StoreSnapshotService` is final, which prevents a subclass finalizer from observing a
-partly constructed instance when Spring provider lookup throws.
+## Reproduce the runs
 
-The [filter](../../config/spotbugs/exclude.xml) suppresses only `EI_EXPOSE_REP2` for the
-explicit class, constructor, and field combinations listed there. Those 23 findings are
-Spring-injected repositories, services, workers, Redis operations, and the application
-JSON mapper. They are shared collaborators whose identity and configuration are owned
-by Spring, so copying them would disrupt dependency injection or change behavior.
-DTO constructors, accessors, and unlisted fields remain covered by the rule.
+The baseline was captured on commit `febe8315dbe8f34a04a0d4d6cdae498776a32399` with:
+
+```sh
+mvn -DskipTests compile com.github.spotbugs:spotbugs-maven-plugin:4.9.8.4:spotbugs
+```
+
+Run the configured check from the current repository root with JDK 21:
+
+```sh
+mvn -DskipTests compile spotbugs:check
+```
+
+`mvn verify` also runs the configured check. The [exclusion filter](../../config/spotbugs/exclude.xml)
+applies `EI_EXPOSE_REP2` only to the listed constructor and field combinations.
