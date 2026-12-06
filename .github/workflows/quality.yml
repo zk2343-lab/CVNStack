@@ -1,5 +1,5 @@
 # AI-assisted.
-name: Quality and Cloud Run
+name: Quality
 
 on:
   pull_request:
@@ -58,51 +58,3 @@ jobs:
             target/checkstyle-result.xml
             target/spotbugsXml.xml
             target/surefire-reports/TEST-*.xml
-
-  deploy:
-    name: Deploy verified main commit
-    needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.verify.result == 'success'
-    runs-on: ubuntu-latest
-    concurrency:
-      group: cvnstack-cloud-run
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      id-token: write
-    env:
-      IMAGE: us-central1-docker.pkg.dev/cvnstack/cvnstack/waitlist-service
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-      - name: Build image for verified commit
-        run: |
-          docker build --platform linux/amd64 \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --tag "$IMAGE:$GITHUB_SHA" .
-      - uses: google-github-actions/auth@v3
-        with:
-          project_id: cvnstack
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@v3
-      - name: Push and deploy image by digest
-        run: |
-          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
-          docker push "$IMAGE:$GITHUB_SHA"
-          image_digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
-          main_sha=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
-          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
-            echo 'A newer main commit is present. Skipping this deployment.'
-            exit 0
-          fi
-          gcloud run services update cvnstack-service --image="$image_digest" \
-            --project=cvnstack --region=us-central1 --quiet
-          {
-            echo "Commit: $GITHUB_SHA"
-            echo "Image tag: $IMAGE:$GITHUB_SHA"
-            echo "Deployed image: $image_digest"
-            gcloud run services describe cvnstack-service --project=cvnstack --region=us-central1 \
-              --format='value(status.latestReadyRevisionName,status.url)'
-          } | tee -a "$GITHUB_STEP_SUMMARY"

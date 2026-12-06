@@ -2,11 +2,11 @@
 
 # CI evidence and branch protection
 
-The **Quality and Cloud Run** workflow runs **Verify service** on pull requests targeting
+The **Quality** workflow runs **Verify service** on pull requests targeting
 `main` and on pushes to `main`. The job runs JDK 21, checks Docker, and runs Checkstyle,
 SpotBugs, the Java tests, and the JaCoCo 80% branch gate through `mvn verify`. Logs and
-available reports are uploaded even on failed verification. A successful push to `main`
-can deploy after verification.
+available reports are uploaded even on failed verification. For a separate manual
+deployment, see the [Cloud Run deployment guide](../../docs/gcp.md#4-cloud-run-deployment-issue-45).
 
 ## Repository owner setup
 
@@ -25,12 +25,9 @@ to ensure it matches the team's merge policy.
 ## Post-merge evidence
 
 From Actions, open the successful push run on `main` for the exact commit being verified.
-Verify the **Verify service** and **Deploy verified main commit** job results, then keep the
-verification artifact's `verify.log` under this directory, for example as
-`main-RUN_ID-verify.log`. Record the run ID and attempt, commit SHA, run URL, verification
-result, and deploy result with the image digest and Cloud Run revision. The deploy job
-summary supplies the deployment details. A deploy job that skips a superseded commit does
-not supply deployment evidence for that commit.
+Confirm that **Verify service** passed, then keep the verification artifact's `verify.log`
+under this directory, for example as `main-RUN_ID-verify.log`. Record the run ID, attempt,
+commit SHA, run URL, and verification result from the artifact's `run.txt`.
 
 For a release, preserve evidence for the exact final commit selected for the annotated
 `iteration-2` tag. Committing the final commit's own log afterward would change the commit

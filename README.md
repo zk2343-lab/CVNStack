@@ -35,10 +35,16 @@ cd CVNStack
 
 [API equivalence partitions and test mappings](docs/equivalence-partitions.md)
 
+- [Unit tests](src/test/java) cover domain rules, response objects, and isolated adapters.
+- [Class and integration tests](src/test/class-and-integration) cover service behavior,
+  HTTP endpoints, and integration with PostgreSQL, Redis, and webhook receivers.
+
+Both folders run under `mvn test` and `mvn verify`. Checkstyle scans both.
+
 | Goal | Command | Tool / path |
 | --- | --- | --- |
 | Compile and package | `mvn -DskipTests package` | Maven |
-| Unit and API tests | `mvn test` | JUnit 5, Mockito, REST Assured |
+| Unit, class, and integration tests | `mvn test` | JUnit 5, Mockito, REST Assured, Testcontainers |
 | Style check | `mvn checkstyle:check` | Checkstyle, `config/checkstyle/checkstyle.xml` (Google Java Style) |
 | Full verification | `mvn verify` | Tests, Checkstyle, SpotBugs, and the 80% JaCoCo branch gate. Fresh HTML is generated in `target/site/jacoco/`. |
 | Clean Checkstyle report | committed under `reports/checkstyle/` | `mvn checkstyle:checkstyle antrun:run@print-checkstyle-report` writes HTML and prints a `file://` link |
@@ -59,14 +65,14 @@ Run the analyzer from the repository root with JDK 21.
 mvn -DskipTests compile spotbugs:check
 ```
 
-`verify` runs the tests, enforces at least 80% JaCoCo branch coverage, and runs Checkstyle
-and SpotBugs. The report is generated at `target/site/jacoco/index.html`; the checked-in
-snapshot is in [reports/jacoco](reports/jacoco/index.html). SpotBugs analyzes the compiled
-service code from `src/main/java` with default settings. See the [before and after reports
-and suppression rationale](reports/spotbugs/README.md).
+`mvn verify` runs the tests, enforces at least 80% JaCoCo branch coverage, and runs
+Checkstyle and SpotBugs. JaCoCo generates `target/site/jacoco/index.html`. The
+[checked-in coverage report](reports/jacoco/index.html) is also available.
+
+See the [SpotBugs before-and-after report](reports/spotbugs/README.md).
 
 See [CI and branch protection](reports/ci/README.md) and the
-[Cloud Run deployment setup](docs/gcp.md#github-actions-deployment-setup-issue-51).
+[manual Cloud Run deployment guide](docs/gcp.md#4-cloud-run-deployment-issue-45).
 
 ## Start
 
@@ -523,7 +529,7 @@ Coding agents follow [AGENTS.md](AGENTS.md) and `.agents/skills/`. Usage is reco
 
 ## Read-path API tests (issue #10)
 
-`src/test/java/com/cvnstack/controller/ReadPathApiTest.java` runs GET entry and serve-next
+`src/test/class-and-integration/com/cvnstack/controller/ReadPathApiTest.java` runs GET entry and serve-next
 requests through the actual HTTP server with PostgreSQL and Redis containers. No storage
 ports are mocked. Container connections are set by `@DynamicPropertySource` in the test.
 

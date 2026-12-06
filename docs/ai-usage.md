@@ -895,3 +895,5 @@ Tasks without readings are excluded, and any missing readings can be appended la
 
 - **Files.** `docs/ai-usage.md`
 - **Tokens.** **99,205,411** (input 4,780,562 + output 742,225 + cache read 92,696,218 + cache write 986,406), read from the Cursor usage API on 2026-12-05 for usage from 2026-11-23 through 2026-12-05. This fills the Zengxiaoran Kang row in the Iteration 2 teammate summary table above.
+
+
