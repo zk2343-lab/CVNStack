@@ -1,3 +1,190 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- AI-assisted. Scanned file paths are relative to the repository root. -->
 <checkstyle version="10.26.1">
+<file name="src/main/java/com/cvnstack/controller/ClientInstanceHeader.java">
+</file>
+<file name="src/main/java/com/cvnstack/controller/CreateEntryController.java">
+</file>
+<file name="src/main/java/com/cvnstack/controller/CreateWaitlistController.java">
+</file>
+<file name="src/main/java/com/cvnstack/controller/DeleteEntryController.java">
+</file>
+<file name="src/main/java/com/cvnstack/controller/EntryQueryController.java">
+</file>
+<file name="src/main/java/com/cvnstack/controller/HealthController.java">
+</file>
+<file name="src/main/java/com/cvnstack/controller/PatchEntryController.java">
+</file>
+<file name="src/main/java/com/cvnstack/controller/ServeNextController.java">
+</file>
+<file name="src/main/java/com/cvnstack/controller/StoreSnapshotController.java">
+</file>
+<file name="src/main/java/com/cvnstack/controller/WaitlistQueryController.java">
+</file>
+<file name="src/main/java/com/cvnstack/controller/WebhookController.java">
+</file>
+<file name="src/main/java/com/cvnstack/error/ApiException.java">
+</file>
+<file name="src/main/java/com/cvnstack/error/ErrorCode.java">
+</file>
+<file name="src/main/java/com/cvnstack/error/GlobalExceptionHandler.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/Entry.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/EntryStatus.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/EntryTransitions.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/request/CreateEntryRequest.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/request/CreateWaitlistRequest.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/request/PatchEntryRequest.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/request/WebhookRequest.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/response/DeleteEntryResponse.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/response/EntryResponse.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/response/ErrorResponse.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/response/HealthResponse.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/response/PatchEntryResponse.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/response/ServeNextResponse.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/response/StoreSnapshotResponse.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/response/WaitlistDetailResponse.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/response/WaitlistResponse.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/response/WebhookResponse.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/WaitEstimate.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/WaitingOrder.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/Waitlist.java">
+</file>
+<file name="src/main/java/com/cvnstack/model/WebhookEvent.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/CacheConsistencyService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/CacheStorage.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/CreateEntryService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/CreateWaitlistService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/DeleteEntryService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/EntryQueryService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/EntryRulesService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/HealthService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/PatchEntryService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/PostgresWaitlistStorage.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/RedisCacheStorage.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/RedisCertificateConfig.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/RedisStartupCheck.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/ServeNextService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/StoreSnapshotService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/WaitlistQueryService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/WaitlistRulesService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/WaitlistStorage.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/WaitlistWebhookService.java">
+</file>
+<file name="src/main/java/com/cvnstack/service/WebhookWorker.java">
+</file>
+<file name="src/main/java/com/cvnstack/WaitlistApplication.java">
+</file>
+<file name="src/test/java/com/cvnstack/ClientInstanceRequests.java">
+</file>
+<file name="src/test/java/com/cvnstack/controller/ClientInstanceControllerTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/controller/CreateEntryControllerTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/controller/CreateWaitlistControllerTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/controller/DeleteEntryControllerTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/controller/EntryQueryControllerTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/controller/HealthControllerTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/controller/PatchEntryControllerTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/controller/ReadPathApiTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/controller/ServeNextControllerTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/controller/WaitlistQueryControllerTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/controller/WebhookApiTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/error/ErrorProbeController.java">
+</file>
+<file name="src/test/java/com/cvnstack/error/GlobalExceptionHandlerTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/model/EntryTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/model/EntryTransitionsTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/model/response/SnapshotResponseTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/model/WaitEstimateTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/model/WaitingOrderTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/model/WaitlistTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/CacheConsistencyServiceTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/CreateEntryServiceTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/CreateWaitlistServiceTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/DeleteEntryServiceTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/EntryQueryServiceTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/EntryRulesServiceTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/PatchEntryServiceTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/PostgresWaitlistStorageTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/RedisCacheStorageTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/RedisCacheStorageUnitTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/RedisCertificateConfigTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/RedisStartupCheckTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/ServeNextServiceTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/StoreConsistencyTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/WaitlistQueryServiceTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/WaitlistRulesServiceTest.java">
+</file>
+<file name="src/test/java/com/cvnstack/service/WaitlistWebhookServiceTest.java">
+</file>
 </checkstyle>
