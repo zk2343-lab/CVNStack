@@ -896,4 +896,18 @@ Tasks without readings are excluded, and any missing readings can be appended la
 - **Files.** `docs/ai-usage.md`
 - **Tokens.** **99,205,411** (input 4,780,562 + output 742,225 + cache read 92,696,218 + cache write 986,406), read from the Cursor usage API on 2026-12-05 for usage from 2026-11-23 through 2026-12-05. This fills the Zengxiaoran Kang row in the Iteration 2 teammate summary table above.
 
+### Iteration 2 CI release report and final Cloud Run deployment
+
+- **Completed.** 2026-12-06
+- **Tool.** Antigravity (Google DeepMind)
+- **Source.** https://antigravity.google
+- **Purpose.** Archive the passing `main` GitHub Actions verification report under `reports/ci/` for the Iteration 2 submission, sync the Cloud SQL `cvnstack` password back to Secret Manager, and deploy and verify the `5ddfbf1` image on Cloud Run (`cvnstack-service-00004-bzm`).
+- **Prompt.**
+
+  > Verify whether checked-in CI reports are required by the rubric, archive the passing main CI report in a small PR, fix the Cloud SQL password mismatch and redeploy the latest service image to Cloud Run, and verify the live service and clients.
+
+- **Files.** `reports/ci/README.md`, `reports/ci/main-47606877899-run.txt`, `reports/ci/main-47606877899-verify.log`, `docs/ai-usage.md`
+- **Verification.** Live Cloud Run `cvnstack-service-00004-bzm` returned HTTP 200 on `/health`, HTTP 404 on a missing waitlist UUID (confirming PostgreSQL connectivity), HTTP 200 on both Cloud Run client proxies, and `PASS` on `mocked_client/scripts/call-local-port.sh`. Checked-in CI log `main-47606877899-verify.log` comes directly from passing `main` Actions run `47606877899`.
+- **Tokens.** **54,855,813** incremental tokens since the prior `56,327,464` Antigravity snapshot, bringing Yoongu Kang's cumulative Iteration 2 Antigravity total to **111,183,277** (input 8,235,749 + output 286,259 + cache read 102,661,269), measured from the local Antigravity conversation transcript on 2026-12-06 across PR reviews (#59-#68), Cloud Run deployment recovery, and CI report archival.
+
 
