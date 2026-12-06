@@ -897,3 +897,13 @@ Tasks without readings are excluded, and any missing readings can be appended la
 - **Tokens.** **99,205,411** (input 4,780,562 + output 742,225 + cache read 92,696,218 + cache write 986,406), read from the Cursor usage API on 2026-12-05 for usage from 2026-11-23 through 2026-12-05. This fills the Zengxiaoran Kang row in the Iteration 2 teammate summary table above.
 
 
+
+
+### CI trigger smoke test
+
+- **Tool.** Codex
+- **Source.** https://openai.com/codex/
+- **Purpose.** Open a draft PR with a documentation-only change to check that the verification workflow starts.
+- **Prompt.** Create a test PR so that I can check if CI is triggered.
+- **Files.** `docs/ai-usage.md`
+- **Tokens.** not yet read from the product usage screen
