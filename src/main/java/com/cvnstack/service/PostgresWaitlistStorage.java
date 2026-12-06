@@ -14,6 +14,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.postgresql.util.PSQLException;
+import org.postgresql.util.ServerErrorMessage;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -255,11 +256,11 @@ public class PostgresWaitlistStorage implements WaitlistStorage {
   private static boolean isConstraintViolation(
       Throwable exception, String sqlState, String constraint) {
     for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
-      if (cause instanceof PSQLException postgres
-          && sqlState.equals(postgres.getSQLState())
-          && postgres.getServerErrorMessage() != null
-          && constraint.equals(postgres.getServerErrorMessage().getConstraint())) {
-        return true;
+      if (cause instanceof PSQLException postgres && sqlState.equals(postgres.getSQLState())) {
+        ServerErrorMessage details = postgres.getServerErrorMessage();
+        if (details != null && constraint.equals(details.getConstraint())) {
+          return true;
+        }
       }
     }
     return false;

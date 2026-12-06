@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><!-- AI-assisted. --><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WaitlistWebhookService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.service</a> &gt; <span class="el_source">WaitlistWebhookService.java</span></div><h1>WaitlistWebhookService.java</h1><pre class="source lang-java linenums">package com.cvnstack.service;
+
+import com.cvnstack.error.ApiException;
+import com.cvnstack.model.response.WebhookResponse;
+import java.net.URI;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
+
+/** Validates and saves waitlist callback registrations. AI-assisted. */
+@Service
+public class WaitlistWebhookService {
+
+  private final WaitlistStorage storage;
+
+  /** Creates the registration service with persistent storage.
+   *
+   * @param storage waitlist storage
+   */
+<span class="fc" id="L19">  public WaitlistWebhookService(@Lazy WaitlistStorage storage) {</span>
+<span class="fc" id="L20">    this.storage = storage;</span>
+<span class="fc" id="L21">  }</span>
+
+  /** Replaces the callback URL for a waitlist.
+   *
+   * @param waitlistId existing waitlist
+   * @param url callback URL
+   * @return saved registration
+   */
+  public WebhookResponse register(String waitlistId, String url) {
+<span class="fc" id="L30">    parseUrl(url);</span>
+<span class="fc" id="L31">    return storage.updateWebhookUrl(waitlistId, url)</span>
+<span class="fc" id="L32">        .map(waitlist -&gt; new WebhookResponse(waitlist.id(), waitlist.webhookUrl()))</span>
+<span class="fc" id="L33">        .orElseThrow(() -&gt; ApiException.notFound(&quot;Waitlist does not exist&quot;));</span>
+  }
+
+  static URI parseUrl(String url) {
+<span class="fc bfc" id="L37" title="All 2 branches covered.">    if (url != null) {</span>
+      try {
+<span class="fc" id="L39">        URI uri = URI.create(url);</span>
+<span class="fc bfc" id="L40" title="All 4 branches covered.">        if ((&quot;https&quot;.equalsIgnoreCase(uri.getScheme()) || &quot;http&quot;.equalsIgnoreCase(uri.getScheme()))</span>
+<span class="fc bfc" id="L41" title="All 6 branches covered.">            &amp;&amp; uri.getHost() != null &amp;&amp; uri.getUserInfo() == null &amp;&amp; uri.getFragment() == null</span>
+<span class="fc bfc" id="L42" title="All 4 branches covered.">            &amp;&amp; uri.getPort() != 0 &amp;&amp; uri.getPort() &lt;= 65535) {</span>
+<span class="fc" id="L43">          return uri;</span>
+        }
+<span class="fc" id="L45">      } catch (IllegalArgumentException exception) {</span>
+<span class="fc" id="L46">        throw ApiException.invalidRequest(&quot;Webhook URL must be a valid HTTP or HTTPS URL&quot;);</span>
+<span class="fc" id="L47">      }</span>
+    }
+<span class="fc" id="L49">    throw ApiException.invalidRequest(&quot;Webhook URL must be a valid HTTP or HTTPS URL&quot;);</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

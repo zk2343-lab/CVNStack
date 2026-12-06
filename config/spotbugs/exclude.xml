@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AI-assisted. Spring-injected collaborators are intentionally shared. -->
+<FindBugsFilter>
+  <Match>
+    <Class name="com.cvnstack.controller.DeleteEntryController"/>
+    <Method name="&lt;init&gt;"/>
+    <Field name="service"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.cvnstack.service.CacheConsistencyService"/>
+    <Method name="&lt;init&gt;"/>
+    <Or>
+      <Field name="cache"/>
+      <Field name="storage"/>
+    </Or>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.cvnstack.service.CreateEntryService"/>
+    <Method name="&lt;init&gt;"/>
+    <Or>
+      <Field name="consistency"/>
+      <Field name="storage"/>
+    </Or>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.cvnstack.service.CreateWaitlistService"/>
+    <Method name="&lt;init&gt;"/>
+    <Field name="storage"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.cvnstack.service.DeleteEntryService"/>
+    <Method name="&lt;init&gt;"/>
+    <Or>
+      <Field name="consistency"/>
+      <Field name="storage"/>
+      <Field name="webhooks"/>
+    </Or>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.cvnstack.service.EntryQueryService"/>
+    <Method name="&lt;init&gt;"/>
+    <Or>
+      <Field name="consistency"/>
+      <Field name="storage"/>
+    </Or>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.cvnstack.service.PatchEntryService"/>
+    <Method name="&lt;init&gt;"/>
+    <Or>
+      <Field name="consistency"/>
+      <Field name="storage"/>
+      <Field name="webhooks"/>
+    </Or>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.cvnstack.service.RedisStartupCheck"/>
+    <Method name="&lt;init&gt;"/>
+    <Field name="redis"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.cvnstack.service.ServeNextService"/>
+    <Method name="&lt;init&gt;"/>
+    <Or>
+      <Field name="cache"/>
+      <Field name="consistency"/>
+      <Field name="storage"/>
+      <Field name="webhooks"/>
+    </Or>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.cvnstack.service.WaitlistQueryService"/>
+    <Method name="&lt;init&gt;"/>
+    <Field name="storage"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.cvnstack.service.WaitlistWebhookService"/>
+    <Method name="&lt;init&gt;"/>
+    <Field name="storage"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <Match>
+    <Class name="com.cvnstack.service.WebhookWorker"/>
+    <Method name="&lt;init&gt;"/>
+    <Or>
+      <Field name="mapper"/>
+      <Field name="storage"/>
+    </Or>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+</FindBugsFilter>

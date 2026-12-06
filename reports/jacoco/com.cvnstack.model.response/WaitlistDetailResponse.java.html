@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WaitlistDetailResponse.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.model.response</a> &gt; <span class="el_source">WaitlistDetailResponse.java</span></div><h1>WaitlistDetailResponse.java</h1><pre class="source lang-java linenums">package com.cvnstack.model.response;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><!-- AI-assisted. --><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WaitlistDetailResponse.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CVNStack</a> &gt; <a href="index.source.html" class="el_package">com.cvnstack.model.response</a> &gt; <span class="el_source">WaitlistDetailResponse.java</span></div><h1>WaitlistDetailResponse.java</h1><pre class="source lang-java linenums">package com.cvnstack.model.response;
 
 import java.util.List;
 
@@ -11,12 +11,29 @@ import java.util.List;
  * @param name unique waitlist name
  * @param maxLength maximum waiting capacity
  * @param processingTimePerEntryMinutes positive minutes per entry
+ * @param clientInstance creating client instance id
  * @param entries waiting entries first, then the rest
  */
-<span class="fc" id="L16">public record WaitlistDetailResponse(</span>
+public record WaitlistDetailResponse(
     String id,
     String name,
     int maxLength,
     int processingTimePerEntryMinutes,
-    List&lt;EntryResponse&gt; entries) {}
+    String clientInstance,
+    List&lt;EntryResponse&gt; entries) {
+
+  /**
+   * Creates a detail response with an immutable copy of the ordered entries.
+   *
+   * @param id waitlist identifier
+   * @param name unique waitlist name
+   * @param maxLength maximum waiting capacity
+   * @param processingTimePerEntryMinutes positive minutes per entry
+   * @param clientInstance creating client instance id
+   * @param entries waiting entries first, then the rest
+   */
+<span class="fc" id="L35">  public WaitlistDetailResponse {</span>
+<span class="fc" id="L36">    entries = List.copyOf(entries);</span>
+<span class="fc" id="L37">  }</span>
+}
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

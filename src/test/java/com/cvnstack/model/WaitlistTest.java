@@ -1,6 +1,7 @@
 package com.cvnstack.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,32 @@ import org.junit.jupiter.params.provider.ValueSource;
  * <p>AI-assisted.
  */
 class WaitlistTest {
+
+  @ParameterizedTest
+  @CsvSource({
+      "other, Support, 10, 5, client, 12, 2, https://example.com",
+      "id, Other, 10, 5, client, 12, 2, https://example.com",
+      "id, Support, 11, 5, client, 12, 2, https://example.com",
+      "id, Support, 10, 6, client, 12, 2, https://example.com",
+      "id, Support, 10, 5, other, 12, 2, https://example.com",
+      "id, Support, 10, 5, client, 13, 2, https://example.com",
+      "id, Support, 10, 5, client, 12, 3, https://example.com",
+      "id, Support, 10, 5, client, 12, 2, https://example.org"
+  })
+  void equalityUsesEveryStoredField(
+      String id, String name, int capacity, int minutes, String client,
+      long duration, long count, String webhook) {
+    Waitlist original = new Waitlist("id", "Support", 10, 5, "client", 12, 2,
+        "https://example.com");
+    assertNotEquals(original,
+        new Waitlist(id, name, capacity, minutes, client, duration, count, webhook));
+  }
+
+  @Test
+  void rejectsBlankNamesAndClientIdentifiers() {
+    assertThrows(IllegalArgumentException.class, () -> new Waitlist("id", " ", 10, 5));
+    assertThrows(IllegalArgumentException.class, () -> new Waitlist("id", "Support", 10, 5, " "));
+  }
 
   @ParameterizedTest
   @ValueSource(ints = {0, -1})
