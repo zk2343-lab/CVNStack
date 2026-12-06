@@ -33,3 +33,11 @@ For a release, preserve evidence for the exact final commit selected for the ann
 `iteration-2` tag. Committing the final commit's own log afterward would change the commit
 being graded. Keep the artifact tied to the graded SHA and preserve the checked-in copy
 through a separate evidence commit after the owner selects the release commit.
+
+## Checked-in CI report (Iteration 2)
+
+- **Run ID:** `47606877899` (attempt `1`)
+- **Commit:** `5ddfbf1f6dbfc81b9658795896ea9a354b362727` (`main`, push event)
+- **Run URL:** <https://github.com/zk2343-lab/CVNStack/actions/runs/47606877899>
+- **Result:** `success` (401 tests passed, 0 failures, 0 skipped, 0 Checkstyle violations, 0 SpotBugs findings, JaCoCo 80% branch gate passed)
+- **Files:** `main-47606877899-run.txt`, `main-47606877899-verify.log`
