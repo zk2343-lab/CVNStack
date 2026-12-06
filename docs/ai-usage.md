@@ -871,7 +871,7 @@ Git merges this file with the union driver, so two entries appended at the end b
 
 | Teammate | Recorded Iteration 2 tokens | Entries included |
 | --- | ---: | --- |
-| Zengxiaoran Kang (`zk2343-lab`) | not yet read from the product usage screen | The Iteration 2 packaging, Compute Engine, client identity, mock client, and related follow-up entries have no numeric token readings. |
+| Zengxiaoran Kang (`zk2343-lab`) | **99,205,411** | Cursor usage API aggregate for 2026-11-23 through 2026-12-05 (input 4,780,562 + output 742,225 + cache read 92,696,218 + cache write 986,406), covering Iteration 2 packaging #38, Compute Engine #39, client identity #40, mocked client #41, IAM, Cloud Run client copies, and related Cursor follow-ups. |
 | Ding Wang (`wdingding0924-ux`) | **25,319,464** | #47 (3,131,766) + #49 (4,060,431) + #48 implementation (3,253,673) + #48 post-rebase follow-up (7,458,478) + #50 (2,652,659) + #51/#63 combined (4,762,457). |
 | Yoongu Kang (`ygkang-cu`) | **56,327,464** | Antigravity Iteration 2 baseline through #42 (26,805,609) + #44 increment (13,490,507) + #43/#45/#46 increment (16,031,348). |
 
@@ -879,3 +879,19 @@ Totals use only the numeric Iteration 2 records above. Git history identifies th
 for each entry. Yoongu's intermediate and final cumulative snapshots already include the
 earlier Antigravity usage, so the calculation adds the baseline and each increment once.
 Tasks without readings are excluded, and any missing readings can be appended later.
+
+### Iteration 2 Cursor token reading — Zengxiaoran Kang
+
+- **Completed.** 2026-12-05
+- **Tool.** Cursor
+- **Source.** https://cursor.com
+- **Purpose.** Read the Cursor product usage screen (DashboardService aggregated usage events) for Iteration 2 and record the teammate total that was still listed as unread in the summary table.
+- **Prompt.**
+
+  > address these comments
+  >
+  > AI Documentation (5 pts) - Cursor token count is still missing
+  > - Check the total Cursor token usage from the Cursor usage dashboard and update the summary table in `docs/ai-usage.md`.
+
+- **Files.** `docs/ai-usage.md`
+- **Tokens.** **99,205,411** (input 4,780,562 + output 742,225 + cache read 92,696,218 + cache write 986,406), read from the Cursor usage API on 2026-12-05 for usage from 2026-11-23 through 2026-12-05. This fills the Zengxiaoran Kang row in the Iteration 2 teammate summary table above.
